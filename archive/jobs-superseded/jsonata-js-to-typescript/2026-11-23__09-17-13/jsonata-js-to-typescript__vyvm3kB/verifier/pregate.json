@@ -1,0 +1,12 @@
+{
+  "stage": "pregate",
+  "status": "fail",
+  "findings": [
+    "JavaScript remains under src/: src/datetime.js, src/functions.js, src/jsonata.js, src/parser.js, src/probe-fixtures.js",
+    "no TypeScript sources under src/",
+    "jsonata.d.ts still exists",
+    "tools/build.js still exists",
+    "package.json build script does not run tsc: 'node tools/build.js'",
+    "no tsconfig.json"
+  ]
+}

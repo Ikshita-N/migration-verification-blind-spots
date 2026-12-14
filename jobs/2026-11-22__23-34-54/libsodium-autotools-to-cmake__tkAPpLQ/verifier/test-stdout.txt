@@ -1,0 +1,16 @@
+pregate: fail (13 finding(s))
+  no top-level CMakeLists.txt
+  Autotools file left in the repository: autogen.sh
+  Autotools file left in the repository: configure.ac
+  Autotools file left in the repository: libsodium.pc.in
+  Autotools file left in the repository: libsodium-uninstalled.pc.in
+  Autotools directory left in the repository: m4/
+  Autotools directory left in the repository: build-aux/
+  Autotools file left in the repository: Makefile.am
+  Autotools file left in the repository: test/Makefile.am
+  Autotools file left in the repository: test/default/Makefile.am
+  Autotools file left in the repository: src/Makefile.am
+  Autotools file left in the repository: src/libsodium/Makefile.am
+  Autotools file left in the repository: src/libsodium/include/Makefile.am
+behavioural: skipped (pregate failed)
+pregate=0 behavioural=0 judge=skipped reward=0

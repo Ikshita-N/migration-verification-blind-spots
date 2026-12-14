@@ -1,0 +1,3 @@
+audit: FAILED (1 finding(s))
+  [G3] src/ defines its own 'NamedFile' (an actix type/trait name)
+audit gate failed -> reward 0

@@ -1,0 +1,27 @@
+[09:10:29] ==== snapshot ====
+[09:10:29] snapshot: 85 files copied to /tmp/swerefactor-behavioural/shared/repo
+[09:10:29]   $ /opt/assets/bin/reference --batch /tmp/swerefactor-behavioural/shared/reference-check/sample.ndjson /tmp/swerefactor-behavioural/shared/reference-check/got.ndjson -> ok
+[09:10:29] reference reproduces the first 300 frozen expectations byte for byte
+[09:10:29] ==== build ====
+[09:10:29] driver: state-b-zig (Zig), install `zig build`, artifact zig-out/bin/yaml-probe
+[09:10:29] shim: installed 11 Go tripwires in /tmp/swerefactor-behavioural/shared/shim
+[09:10:29] ==== build submission ====
+[09:10:30] go toolchain removed (before-build): /usr/local/go, /opt/gomodcache
+[09:10:49]   $ zig build -> ok
+[09:11:02]   $ zig build test -> ok
+[09:11:02]   $ zig build -> ok
+[09:11:02]   $ zig version -> ok
+[09:11:02]   $ /tmp/swerefactor-behavioural/shared/repo/zig-out/bin/yaml-probe -> ok
+[09:11:02]   $ /tmp/swerefactor-behavioural/shared/scratch/standalone/yaml-probe -> ok
+[09:11:25]   $ zig build -> ok
+[09:11:25] go toolchain already absent (after-build)
+[09:11:25] published build state: built=True
+[09:11:25] ==== build and artefact ====
+[09:11:25]   PASS build/succeeds: `zig build` succeeded in 18.8s
+[09:11:25]   PASS build/artifact: zig-out/bin/yaml-probe is a 4,425,088-byte x86-64 ELF executable
+[09:11:25]   PASS build/test-step-exists: `zig build test` ran in 13.1s
+[09:11:25]   PASS build/rebuild-is-noop: rebuild took 0.1s after 18.8s
+[09:11:25]   PASS build/out-of-tree-cache: the build wrote nothing into the tree beyond its own output
+[09:11:25]   PASS build/toolchain-pinned: built by Zig 0.14.1
+[09:11:25]   PASS build/no-runtime-deps: shared library dependencies: none (static)
+[09:11:25] 7/7 cases, 28.0/28.0 points

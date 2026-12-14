@@ -1,0 +1,1 @@
+- [httpbin migration quirks](httpbin-migration-quirks.md) — original behaviours the Starlette port must reproduce

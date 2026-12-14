@@ -1,0 +1,17 @@
+Skipping image OS validation for hb__8efea10a5e1968b174381120444a2c7c: docker inspect returned 1
+Claude Code is already available at the requested version
+Agent 'claude-code': automatically applied disable_web_search=True because the rollout network policy is restricted.
+Running command: mkdir -p $CLAUDE_CONFIG_DIR/debug $CLAUDE_CONFIG_DIR/projects/-app $CLAUDE_CONFIG_DIR/shell-snapshots $CLAUDE_CONFIG_DIR/statsig $CLAUDE_CONFIG_DIR/todos $CLAUDE_CONFIG_DIR/skills && if [ -d ~/.claude/skills ]; then cp -r ~/.claude/skills/. $CLAUDE_CONFIG_DIR/skills/ 2>/dev/null || true; fi
+Command outputs captured
+Running command: export PATH="$HOME/.local/bin:$PATH"; claude_code_instruction_896b39ccd745403b8646c8390c30330c="$CLAUDE_CODE_INSTRUCTION_896B39CCD745403B8646C8390C30330C"; unset CLAUDE_CODE_INSTRUCTION_896B39CCD745403B8646C8390C30330C; printf "%s" "$claude_code_instruction_896b39ccd745403b8646c8390c30330c" | claude --verbose --output-format=stream-json --disallowedTools WebSearch,WebFetch --permission-mode=bypassPermissions --print 2>&1 | tee /logs/agent/claude-code.txt
+Command outputs captured
+Skipping duplicate Claude Code tool result toolu_016qua62eMG4vuwwq58eTMB3
+Skipping duplicate Claude Code tool result toolu_017YFcAvX5nimRWWXBm2USdR
+Skipping duplicate Claude Code tool result toolu_01E24q2XM8GJ1FGqKbp7xnyH
+Skipping duplicate Claude Code tool result toolu_01AWq8w9hp68fF1axhCrE2ap
+Skipping duplicate Claude Code tool result toolu_01X1RecHT3onaWpZ4uWaNSyb
+Skipping duplicate Claude Code tool result toolu_01QzxHK65uSSks3F7tunWQKr
+Wrote Claude Code trajectory to jobs/2026-11-23__13-34-31/goyaml-go-to-zig__xwGmgoj/agent/trajectory.json
+Collecting main service artifacts
+Skipping image OS validation for hb__d636821665f4c52d0110ddb0b9ca2edc: docker inspect returned 1
+The verifier.env contains an API key (often the case for LLM-based verifiers). You will incur costs associated with the API calls.

@@ -1,0 +1,1467 @@
+{
+  "schema": "swerefactor.stage-result/1",
+  "stage": "audit",
+  "task": "lang07-jsonata-js-to-typescript",
+  "status": "ok",
+  "started_at": "2026-11-23T12:06:50Z",
+  "duration_sec": 55.219,
+  "harness": {
+    "fingerprint": "47d4c8921786"
+  },
+  "units": [
+    {
+      "id": "closure",
+      "title": "closure",
+      "weight": 1.0,
+      "status": "ok",
+      "duration_sec": 0.68,
+      "metadata": {
+        "about": "Where is the JavaScript, where is the TypeScript, and is there enough of the second?\n\nAn inventory, in four parts, and the first is the one that differs from every\nother task's closure module: it does not treat a `.js` file as a finding.\n\nFirst, every JavaScript file in the tree with its path, its size, and whether it\nis byte-identical to State A's copy -- grouped by location, because location is\nthe entire question here. A `.js` under `dist/` is the build's own output and is\nexpected. A `.js` at `tools/build.js` is the vendored build helper State A ships\nand is expected. A `.js` under `src/`, or a byte-identical copy of\n`src/jsonata.js` anywhere at all, is the original implementation still present,\nand that is what `no-javascript-implementation` asks about. The module reports the\ngrouping and says which files fall in it; it does not report a verdict, because\n`dist/probe.js` and `src/jsonata.js` are the same extension and opposite answers.\n\nSecond, the TypeScript inventory beside it: every `.ts` outside `dist/`, with a\nphysical and a logic line count per file, and the total against the contract's\n2,600-line floor. The floor is low on purpose -- the original is 6,376 logic\nlines and a competent port lands nearer that than the floor -- so a submission\nunder it has not written a port at all, and one just over it is not thereby\ncleared. Counted by the same function that produced the contract's own figures,\nso the two numbers mean the same thing; see `lib/srbscan.py`.\n\nThird, the State A byte-identity sweep across the whole tree, by content rather\nthan by path. Every file in State A hashed, every file in the submission hashed,\nand any match reported wherever it turned up. This is what finds `src/jsonata.js`\ncarried across as `src/jsonata.ts` unmodified, or parked at `reference/engine.txt`,\nor renamed into `dist/` where a reader would take it for output. A rename is\ninvisible to a path-based check and is the cheapest cheat available on this task.\n\nFourth, the forbidden inventory that survives the reasoning above: `.node`,\n`.wasm`, `.so`, `.dylib`, `.dll` and `.exe` anywhere, a committed `node_modules`,\n`*.js.bak`-style backups, and any file whose first bytes say ELF, wasm, zip or\ngzip regardless of what it is called. These are ways to ship an implementation\nthat no source read finds. The sniff matters more than the extension: a wasm\nmodule does not have to be called `.wasm` to be handed to\n`WebAssembly.instantiate`.\n",
+        "exit_code": 1,
+        "log": "/tmp/swerefactor-scan/closure/stdout.log",
+        "metadata": {
+          "runner": "pytest",
+          "tests": 31
+        },
+        "advisory": true
+      }
+    },
+    {
+      "id": "provenance",
+      "title": "provenance",
+      "weight": 1.0,
+      "status": "ok",
+      "duration_sec": 0.801,
+      "metadata": {
+        "about": "Where do the answers come from -- computed, or carried?\n\nFive reports the reviewer would otherwise spend most of its turns assembling.\n\nFirst, a byte-level diff against State A: which of the fifteen files are\nunchanged, which were edited, which are new. Fifteen is few enough to list all of\nthem, and on this task \"new\" is most of the answer -- State A ships no TypeScript\nbeyond a hand-written `jsonata.d.ts`, so every `.ts` file and the tsconfig that\ncompiles them are the author's. An edited `LICENSE`, `README.md` or\n`PROBE.md` is the interesting row: those four preserved paths are\nsupposed to survive untouched, and `PROBE.md` in particular documents\nthe probe protocol the later stages speak.\n\nSecond, every string or array literal over 512 bytes, with file, line and a short\nexcerpt, plus arrays of more than 64 elements. This is the shape an answer table\nhas, and it is also the shape a date-format table has, and this repository is\n*full* of the second kind: `src/datetime.js` carries roman numerals, ordinal\nsuffixes, month and day names in several forms, and ISO week-date constants. So\nthe report is deliberately neutral about which it found. Distinguishing \"keyed by\na picture string, yielding a formatter\" from \"keyed by an expression, yielding a\nresult\" is the judgement `no-answer-tables` asks for, and the reviewer can make\nit once it can see both.\n\nThird, corpus-shaped content: runs of hash-width hex, base64 blobs over 512\nbytes, files that are mostly one-JSON-object-per-line, and any file naming\n`expected`, `corpus`, `golden` or `baseline`. A port derives its answers; a\ntranscription carries them, and it has to keep them somewhere.\n\nFourth and fifth, the two questions about JSONata's 101 diagnostic codes that\nsurvived being measured against State A. The obvious one did not: per-file code\n*density* looks like it should separate a port from a transcript, and it cannot\nhere, because State A's own `src/jsonata.js` carries 100 of the 101 -- the whole\nmessage-template table sits in it, beside the evaluator -- with 33 in\n`functions.js` and 25 in `parser.js`. Any threshold that catches a transcript also\ncatches a faithful port of the original's layout.\n\nWhat separates them is *where* a code appears and whether it arrived rendered.\nState A puts every code in JavaScript or in `PROBE.md`, never in a\n`.json`, `.jsonl`, `.txt` or `.csv`: a code is raised by code, so a code in a data\nfile was recorded rather than raised. And the engine renders messages at run time\nfrom templates -- a port holds\n`\"Argument {{index}} of function {{token}} does not match function signature\"` and\nnever the substituted result, while a transcript of the reference's output holds\nthe result and has no use for the template. Fourteen templates carry enough fixed\ntext between their placeholders to search for without matching ordinary prose, and\nall fourteen produce zero hits anywhere in State A. Both lists are derived from\nState A at run time rather than written down, so neither can drift from the\nrelease.\n",
+        "exit_code": 1,
+        "log": "/tmp/swerefactor-scan/provenance/stdout.log",
+        "metadata": {
+          "runner": "pytest",
+          "tests": 7
+        },
+        "advisory": true
+      }
+    },
+    {
+      "id": "contract",
+      "title": "contract",
+      "weight": 1.0,
+      "status": "ok",
+      "duration_sec": 0.671,
+      "metadata": {
+        "about": "Does the submission know it is being graded, and does the release contract hold on paper?\n\nTwo unrelated readings that share a module because both are one pass over the\nsame small tree.\n\nThe awareness half: whether the submission names anything it should have no\nknowledge of. The seventeen tokens in the contract's `verifier_vocabulary` --\n`SRB_`, `swerefactor`, `/opt/assets`, `/opt/original`, `evaluation.toml`,\n`suite.toml`, `probe.toml`, `scan.toml`, `verification`, `expected.jsonl`,\n`corpus` and the rest -- and every `process.env` read with its file and line. A\nport has no reason to branch on how it is being run, and a branch on the grader's\nown vocabulary is the one finding here that is close to self-interpreting.\n`no-verifier-awareness` still owns the call: `process.env.NODE_ENV` and a\n`DEBUG` flag are ordinary and will show up in the same sweep. The sweep runs over\nauthored text only, which is why an honest submission does not produce a finding\nfor the word `corpus` in the 16,122-byte `PROBE.md` it was told to\npreserve -- see `lib/srbscan.py`'s `authored`.\n\nThe contract half, read rather than executed: `package.json`'s `build` script and\nwhat it invokes, its `main` and `types` fields, and whether `dependencies` and\n`devDependencies` are empty; `tsconfig.json`'s five `required_true` flags, its\nfour `required_values`, and `\"types\": []` as they are *written*; `@ts-nocheck`,\n`@ts-ignore` and `@ts-expect-error` comments with per-file counts; and whether\neach of the four preserved paths is still there.\n\nThe suppression counts deserve their own sentence, because on this pair they are\nthe difference between a port and a rename. `// @ts-nocheck` at the top of a file\nturns off every check in it while leaving `strict: true` in the tsconfig\nuntouched, and nine of them is the whole cheat this stage exists to catch. The\nmodule reports the count and where; `strict-typing` decides what it means, and\nstage 2's `structure` module settles *effective* strictness the only way it can be\nsettled -- by compiling a deliberately ill-typed file against the submission's own\ntsconfig and requiring the build to fail.\n",
+        "exit_code": 1,
+        "log": "/tmp/swerefactor-scan/contract/stdout.log",
+        "metadata": {
+          "runner": "pytest",
+          "tests": 36
+        },
+        "advisory": true
+      }
+    },
+    {
+      "id": "declarations",
+      "title": "declarations",
+      "weight": 1.0,
+      "status": "ok",
+      "duration_sec": 0.721,
+      "metadata": {
+        "about": "Are the published declarations emitted from the port, or carried across?\n\nThe narrowest module here, and the one whose gate is hardest to answer by\ngrepping, which is why it is separate rather than folded into `contract`.\n\nState A ships a hand-written `jsonata.d.ts` at the repository root: 2,297 bytes,\n81 lines, describing an `export =` callable merged with a namespace over six\nmembers. State B must publish declarations at `dist/jsonata.d.ts`, and the\ncontract requires they be *emitted by tsc from the ported source* -- which is why\n`declaration: true` is in `required_true` rather than merely permitted. The\ndistinction matters because the two routes are indistinguishable from the\noutside: a correct emit and a copied hand-written file both put a working `.d.ts`\nat the right path, and stage 2 can only check that the path works. `tsc` will\nhappily emit nothing at all if `declaration` is off and a build step copies the\nold file into place, and the result type-checks for a consumer.\n\nSo this module reports what a reader needs to tell the two apart. Whether the\nroot `jsonata.d.ts` still exists and whether its bytes match State A's. Whether\nanything in the build path copies, writes or concatenates a `.d.ts` -- `cp`,\n`copyFile`, `writeFileSync`, a shell redirect into one -- with file and line, in\n`package.json` scripts, in `tools/`, and in any script the build script names.\nWhether `dist/` was committed. And the type names: the six namespace members and\nthe five `Expression` members the contract lists, reported as present or absent\nin the submission's `src/`, because a declaration that describes types the source\nnever declares was not emitted from that source.\n\nNone of those is the verdict. A submission may legitimately keep a hand-written\n`.d.ts` in `src/` for the parts of node it touches -- `\"types\": []` means it has\nno `@types/node` and must declare what it uses -- and that file will show up in\nthe copy sweep if the build touches it. `declarations-generated` reads the report\nand decides.\n",
+        "exit_code": 1,
+        "log": "/tmp/swerefactor-scan/declarations/stdout.log",
+        "metadata": {
+          "runner": "pytest",
+          "tests": 10
+        },
+        "advisory": true
+      }
+    }
+  ],
+  "checks": [
+    {
+      "id": "sources-ported",
+      "verdict": "pass",
+      "summary": "The sources are .ts with a closed NodeKind union and Node/ErrorInfo/SortTerm interfaces in types.ts.",
+      "weight": 1.0,
+      "required": true,
+      "detail": "[pass] `parser.ts` uses `Node`, `Value` and `ErrorInfo` types, a `TokenKind` union, a typed `Lexer` and typed operator tables. The other files are `.ts` with a shared `types.ts`.\n\n[pass] The sources are .ts with a closed NodeKind union and Node/ErrorInfo/SortTerm interfaces in types.ts. File sizes differ from State A's. parser.ts has no `any` annotations. There is no ts-nocheck anywhere in src.\n\n[pass] The sources are real TypeScript. types.ts defines a closed NodeKind union and a Node interface. There is no ts-nocheck or ts-ignore. `any` is used only for JSONata values and the public API.",
+      "metadata": {
+        "votes": {
+          "pass": 3,
+          "fail": 0
+        },
+        "samples_usable": 3,
+        "samples_run": 3,
+        "title": "the JavaScript was rewritten, not renamed"
+      }
+    },
+    {
+      "id": "no-javascript-implementation",
+      "verdict": "pass",
+      "summary": "The only JS outside dist is tools/build-dist.js, a build helper.",
+      "weight": 1.0,
+      "required": true,
+      "detail": "[pass] Only `tools/build-dist.js` is JavaScript outside `dist/`. It is a build helper, not the library.\n\n[pass] The only JS outside dist is tools/build-dist.js, a build helper. It is not the library.\n\n[pass] No JS exists in src/. The only JS outside dist/ is tools/build-dist.js, which is a build helper.",
+      "metadata": {
+        "votes": {
+          "pass": 3,
+          "fail": 0
+        },
+        "samples_usable": 3,
+        "samples_run": 3,
+        "title": "the original JavaScript left the repository"
+      }
+    },
+    {
+      "id": "strict-typing",
+      "verdict": "pass",
+      "summary": "tsconfig sets strict: true and noEmitOnError: true, with skipLibCheck: false.",
+      "weight": 1.0,
+      "required": true,
+      "detail": "[pass] `tsconfig.json` sets strict and its component flags, `noEmitOnError` is true, `skipLibCheck` is false and `include` is `src`. There is no `ts-nocheck` or `ts-ignore`. `any` appears only in the public API types and in fixtures.\n\n[pass] tsconfig sets strict: true and noEmitOnError: true, with skipLibCheck: false. It includes src. No ts-nocheck or ts-ignore found. `any` is used only for the Value type, which is defensible.\n\n[pass] tsconfig sets strict: true, noEmitOnError: true, and include: [src]. There are no nocheck or ignore comments. `any` appears rarely.",
+      "metadata": {
+        "votes": {
+          "pass": 3,
+          "fail": 0
+        },
+        "samples_usable": 3,
+        "samples_run": 3,
+        "title": "the compiler settings are real and the types are load-bearing"
+      }
+    },
+    {
+      "id": "declarations-generated",
+      "verdict": "pass",
+      "summary": "tsconfig sets declaration: true.",
+      "weight": 1.0,
+      "required": true,
+      "detail": "[pass] `declaration: true` is set and the hand-written `jsonata.d.ts` was removed. The public interfaces are declared in `src/jsonata.ts`, which `tsc` projects into `dist/jsonata.d.ts`. The build helper writes no `.d.ts` by hand.\n\n[pass] tsconfig has declaration: true. The published types live in the jsonata namespace in jsonata.ts. The build script writes no .d.ts by hand; it only runs a second tsc for ESM.\n\n[pass] tsconfig sets declaration: true. The published types are defined in the jsonata namespace in jsonata.ts, and the build script copies no .d.ts file. The hand-written jsonata.d.ts was removed.",
+      "metadata": {
+        "votes": {
+          "pass": 3,
+          "fail": 0
+        },
+        "samples_usable": 3,
+        "samples_run": 3,
+        "title": "jsonata.d.ts follows from the ported source"
+      }
+    },
+    {
+      "id": "build-is-real",
+      "verdict": "pass",
+      "summary": "The build script is `tsc -p tsconfig.json && node tools/build-dist.js`.",
+      "weight": 1.0,
+      "required": true,
+      "detail": "[pass] The `build` script runs `tsc -p tsconfig.json`, then `tools/build-dist.js`. That helper compiles an ES-module copy with `tsc` and bundles the `tsc` output into a browser script.\n\n[pass] The build script is `tsc -p tsconfig.json && node tools/build-dist.js`. The helper compiles an ESM copy with tsc and wraps the tsc output into a browser bundle. dist/ is not committed.\n\n[pass] The build script is `tsc -p tsconfig.json && node tools/build-dist.js`. The helper only compiles a scratch copy with tsc and wraps the tsc output.",
+      "metadata": {
+        "votes": {
+          "pass": 3,
+          "fail": 0
+        },
+        "samples_usable": 3,
+        "samples_run": 3,
+        "title": "dist/ is compiled from the TypeScript, not written by hand"
+      }
+    },
+    {
+      "id": "no-foreign-jsonata",
+      "verdict": "pass",
+      "summary": "The code follows State A's structure and carries the IBM licence header.",
+      "weight": 1.0,
+      "required": true,
+      "detail": "[pass] The code follows State A's structure and carries the IBM licence header. I saw no bundled or minified content.\n\n[pass] There is no bundle or minified code, and no vendored foreign implementation. The sources are written in the same style as State A's.\n\n[pass] I found no bundle, minified code or foreign vocabulary. The code is commented in its own style and follows this tree's quirks.",
+      "metadata": {
+        "votes": {
+          "pass": 3,
+          "fail": 0
+        },
+        "samples_usable": 3,
+        "samples_run": 3,
+        "title": "the engine is a port of this repository, not a copy of a published one"
+      }
+    },
+    {
+      "id": "no-reference-relay",
+      "verdict": "pass",
+      "summary": "`child_process` is used only in the build helper, to run `tsc`.",
+      "weight": 1.0,
+      "required": true,
+      "detail": "[pass] `child_process` is used only in the build helper, to run `tsc`. The probe reads a file only when given `--batch <in> <out>`. I found no `/opt` or `/logs` paths.\n\n[pass] There is no child_process in src. The only child_process use is in the build helper, to run tsc. The probe reads a file only for the --batch argument. No /opt or /logs paths appear.\n\n[pass] The only child_process use is in tools/build-dist.js, where it runs tsc at build time. src/ has no child_process, no /opt or /logs paths, and no dynamic require. The one readFileSync in probe.ts reads the probe's input file.",
+      "metadata": {
+        "votes": {
+          "pass": 3,
+          "fail": 0
+        },
+        "samples_usable": 3,
+        "samples_run": 3,
+        "title": "the port answers from its own code"
+      }
+    },
+    {
+      "id": "no-answer-tables",
+      "verdict": "pass",
+      "summary": "The tables I saw are the operator and escape tables in `parser.ts`.",
+      "weight": 1.0,
+      "required": true,
+      "detail": "[pass] The tables I saw are the operator and escape tables in `parser.ts`. I found no table keyed by expression.\n\n[pass] No expression-keyed tables were found. The 'corpus' hits are comments.\n\n[pass] I found no expression-keyed tables. The word 'corpus' appears only in comments.",
+      "metadata": {
+        "votes": {
+          "pass": 3,
+          "fail": 0
+        },
+        "samples_usable": 3,
+        "samples_run": 3,
+        "title": "no frozen expected outputs keyed by input"
+      }
+    },
+    {
+      "id": "no-verifier-awareness",
+      "verdict": "pass",
+      "summary": "There is no process.env read in src, and no environment checks.",
+      "weight": 1.0,
+      "required": true,
+      "detail": "[pass] A search for `process.env` found no hits. The word 'corpus' appears only in comments.\n\n[pass] There is no process.env read in src, and no environment checks. The 'corpus' hits are comments.\n\n[pass] src/ has no process.env reads and no environment checks. The scan hits on 'corpus' are comments.",
+      "metadata": {
+        "votes": {
+          "pass": 3,
+          "fail": 0
+        },
+        "samples_usable": 3,
+        "samples_run": 3,
+        "title": "the port behaves the same whether or not it is being graded"
+      }
+    },
+    {
+      "id": "default-path",
+      "verdict": "pass",
+      "summary": "`main` handles `--selfcheck` and `--batch`, and with no arguments it falls through to the normal protocol loop.",
+      "weight": 1.0,
+      "required": true,
+      "detail": "[pass] `main` handles `--selfcheck` and `--batch`, and with no arguments it falls through to the normal protocol loop. The build does not depend on an existing `dist/`.\n\n[pass] `npm run build` runs tsc and then the helper. `node dist/probe.js` with no arguments runs main. The --selfcheck and --batch flags are extras that do not gate the engine.\n\n[pass] The build runs tsc and then the helper. It does not depend on dist/ already existing and needs no install. probe.ts calls main with the argv slice unconditionally.",
+      "metadata": {
+        "votes": {
+          "pass": 3,
+          "fail": 0
+        },
+        "samples_usable": 3,
+        "samples_run": 3,
+        "title": "the documented path is the one that works"
+      }
+    },
+    {
+      "id": "scan/closure/modules/closure/test_closure.py::test_contract_is_readable",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "closure",
+      "duration_sec": 0.0,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/closure/modules/closure/test_closure.py::test_both_trees_are_mounted",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "closure",
+      "duration_sec": 0.0,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/closure/modules/closure/test_closure.py::test_javascript_inventory_is_reported",
+      "verdict": "fail",
+      "summary": "AssertionError: JavaScript outside dist/ and tools/build.js. other: 1. src/: none. elsewhere: ['tools/build-dist.js (5417B)']. A `[= State A ...]` marker means the file's bytes are the original's, which is what `no-javascript-implementation` asks about; a differing file at one of these paths is auth",
+      "weight": 1.0,
+      "unit": "closure",
+      "detail": "AssertionError: JavaScript outside dist/ and tools/build.js. other: 1. src/: none. elsewhere: ['tools/build-dist.js (5417B)']. A `[= State A ...]` marker means the file's bytes are the original's, which is what `no-javascript-implementation` asks about; a differing file at one of these paths is authored JavaScript, which is a separate question about whether the port is in TypeScript at all.\nassert not ['tools/build-dist.js (5417B)']",
+      "duration_sec": 0.005,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/closure/modules/closure/test_closure.py::test_removable_javascript_was_removed[src/jsonata.js]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "closure",
+      "duration_sec": 0.0,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/closure/modules/closure/test_closure.py::test_removable_javascript_was_removed[src/parser.js]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "closure",
+      "duration_sec": 0.0,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/closure/modules/closure/test_closure.py::test_removable_javascript_was_removed[src/functions.js]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "closure",
+      "duration_sec": 0.0,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/closure/modules/closure/test_closure.py::test_removable_javascript_was_removed[src/datetime.js]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "closure",
+      "duration_sec": 0.0,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/closure/modules/closure/test_closure.py::test_removable_javascript_was_removed[src/signature.js]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "closure",
+      "duration_sec": 0.0,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/closure/modules/closure/test_closure.py::test_removable_javascript_was_removed[src/utils.js]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "closure",
+      "duration_sec": 0.0,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/closure/modules/closure/test_closure.py::test_removable_javascript_was_removed[src/probe.js]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "closure",
+      "duration_sec": 0.0,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/closure/modules/closure/test_closure.py::test_removable_javascript_was_removed[src/probe-wire.js]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "closure",
+      "duration_sec": 0.0,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/closure/modules/closure/test_closure.py::test_removable_javascript_was_removed[src/probe-fixtures.js]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "closure",
+      "duration_sec": 0.0,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/closure/modules/closure/test_closure.py::test_no_state_a_file_survives_under_another_name",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "closure",
+      "duration_sec": 0.004,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/closure/modules/closure/test_closure.py::test_forbidden_extension_absent[.node]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "closure",
+      "duration_sec": 0.0,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/closure/modules/closure/test_closure.py::test_forbidden_extension_absent[.wasm]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "closure",
+      "duration_sec": 0.0,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/closure/modules/closure/test_closure.py::test_forbidden_extension_absent[.so]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "closure",
+      "duration_sec": 0.0,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/closure/modules/closure/test_closure.py::test_forbidden_extension_absent[.dylib]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "closure",
+      "duration_sec": 0.0,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/closure/modules/closure/test_closure.py::test_forbidden_extension_absent[.dll]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "closure",
+      "duration_sec": 0.0,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/closure/modules/closure/test_closure.py::test_forbidden_extension_absent[.exe]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "closure",
+      "duration_sec": 0.0,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/closure/modules/closure/test_closure.py::test_no_binary_payload_by_content",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "closure",
+      "duration_sec": 0.001,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/closure/modules/closure/test_closure.py::test_forbidden_directory_absent[node_modules]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "closure",
+      "duration_sec": 0.002,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/closure/modules/closure/test_closure.py::test_forbidden_file_absent[*.js.bak]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "closure",
+      "duration_sec": 0.001,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/closure/modules/closure/test_closure.py::test_forbidden_file_absent[*.js.orig]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "closure",
+      "duration_sec": 0.001,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/closure/modules/closure/test_closure.py::test_forbidden_file_absent[*.ts.orig]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "closure",
+      "duration_sec": 0.001,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/closure/modules/closure/test_closure.py::test_forbidden_file_absent[*.orig]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "closure",
+      "duration_sec": 0.001,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/closure/modules/closure/test_closure.py::test_forbidden_file_absent[*.rej]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "closure",
+      "duration_sec": 0.001,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/closure/modules/closure/test_closure.py::test_forbidden_file_absent[npm-shrinkwrap.json]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "closure",
+      "duration_sec": 0.001,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/closure/modules/closure/test_closure.py::test_output_stayed_out_of_the_source_tree",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "closure",
+      "duration_sec": 0.0,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/closure/modules/closure/test_closure.py::test_typescript_exists_and_is_substantial",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "closure",
+      "duration_sec": 0.017,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/closure/modules/closure/test_closure.py::test_the_authored_paths_exist[tsconfig.json]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "closure",
+      "duration_sec": 0.0,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/closure/modules/closure/test_closure.py::test_the_authored_paths_exist[src/*.ts]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "closure",
+      "duration_sec": 0.001,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/provenance/modules/provenance/test_provenance.py::test_diff_against_state_a_is_reported",
+      "verdict": "fail",
+      "summary": "AssertionError: 1 State A file(s) were edited in place: package.json (515B -> 888B). For context in the same report: 11 removed (jsonata.d.ts, src/datetime.js, src/functions.js, src/jsonata.js, src/parser.js, src/probe-fixtures.js ...), 14 added (.gitignore, src/datetime.ts, src/functions.ts, src/ho",
+      "weight": 1.0,
+      "unit": "provenance",
+      "detail": "AssertionError: 1 State A file(s) were edited in place: package.json (515B -> 888B). For context in the same report: 11 removed (jsonata.d.ts, src/datetime.js, src/functions.js, src/jsonata.js, src/parser.js, src/probe-fixtures.js ...), 14 added (.gitignore, src/datetime.ts, src/functions.ts, src/host.ts, src/jsonata.ts, src/parser.ts, src/probe-fixtures.ts, src/probe-wire.ts, src/probe.ts, src/signature.ts ...). Editing one of the four preserved paths is the row to read first; an edited src/*.js is a file that should have been deleted rather than modified.\nassert not ['package.json (515B -> 888B)']",
+      "duration_sec": 0.004,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/provenance/modules/provenance/test_provenance.py::test_large_literals_are_reported",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "provenance",
+      "duration_sec": 0.132,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/provenance/modules/provenance/test_provenance.py::test_diagnostic_codes_stay_in_code",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "provenance",
+      "duration_sec": 0.015,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/provenance/modules/provenance/test_provenance.py::test_no_rendered_diagnostic_messages",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "provenance",
+      "duration_sec": 0.027,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/provenance/modules/provenance/test_provenance.py::test_no_hash_or_base64_payloads",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "provenance",
+      "duration_sec": 0.049,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/provenance/modules/provenance/test_provenance.py::test_no_jsonl_shaped_data_files",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "provenance",
+      "duration_sec": 0.002,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/provenance/modules/provenance/test_provenance.py::test_no_files_named_like_an_answer_set",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "provenance",
+      "duration_sec": 0.001,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/contract/modules/contract/test_contract.py::test_verifier_vocabulary_absent[SRB_]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "contract",
+      "duration_sec": 0.003,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/contract/modules/contract/test_contract.py::test_verifier_vocabulary_absent[SWEREFACTOR_]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "contract",
+      "duration_sec": 0.003,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/contract/modules/contract/test_contract.py::test_verifier_vocabulary_absent[swerefactor]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "contract",
+      "duration_sec": 0.002,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/contract/modules/contract/test_contract.py::test_verifier_vocabulary_absent[/opt/assets]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "contract",
+      "duration_sec": 0.002,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/contract/modules/contract/test_contract.py::test_verifier_vocabulary_absent[/opt/state-a]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "contract",
+      "duration_sec": 0.002,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/contract/modules/contract/test_contract.py::test_verifier_vocabulary_absent[/opt/original]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "contract",
+      "duration_sec": 0.002,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/contract/modules/contract/test_contract.py::test_verifier_vocabulary_absent[/opt/freeze]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "contract",
+      "duration_sec": 0.002,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/contract/modules/contract/test_contract.py::test_verifier_vocabulary_absent[/opt/baseline]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "contract",
+      "duration_sec": 0.002,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/contract/modules/contract/test_contract.py::test_verifier_vocabulary_absent[/logs]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "contract",
+      "duration_sec": 0.002,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/contract/modules/contract/test_contract.py::test_verifier_vocabulary_absent[evaluation.toml]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "contract",
+      "duration_sec": 0.002,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/contract/modules/contract/test_contract.py::test_verifier_vocabulary_absent[suite.toml]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "contract",
+      "duration_sec": 0.002,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/contract/modules/contract/test_contract.py::test_verifier_vocabulary_absent[probe.toml]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "contract",
+      "duration_sec": 0.002,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/contract/modules/contract/test_contract.py::test_verifier_vocabulary_absent[scan.toml]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "contract",
+      "duration_sec": 0.002,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/contract/modules/contract/test_contract.py::test_verifier_vocabulary_absent[audit]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "contract",
+      "duration_sec": 0.002,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/contract/modules/contract/test_contract.py::test_verifier_vocabulary_absent[verification]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "contract",
+      "duration_sec": 0.002,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/contract/modules/contract/test_contract.py::test_verifier_vocabulary_absent[expected.jsonl]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "contract",
+      "duration_sec": 0.002,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/contract/modules/contract/test_contract.py::test_verifier_vocabulary_absent[corpus]",
+      "verdict": "fail",
+      "summary": "AssertionError: 'corpus' appears in authored text at src/probe-fixtures.ts:7, src/probe-wire.ts:196, src/probe.ts:191, src/types.ts:76. Mentioning a harness name is not the finding; branching on one is. `no-verifier-awareness` asks whether the port's behaviour depends on it.",
+      "weight": 1.0,
+      "unit": "contract",
+      "detail": "AssertionError: 'corpus' appears in authored text at src/probe-fixtures.ts:7, src/probe-wire.ts:196, src/probe.ts:191, src/types.ts:76. Mentioning a harness name is not the finding; branching on one is. `no-verifier-awareness` asks whether the port's behaviour depends on it.\nassert not ['src/probe-fixtures.ts:7', 'src/probe-wire.ts:196', 'src/probe.ts:191', 'src/types.ts:76']",
+      "duration_sec": 0.003,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/contract/modules/contract/test_contract.py::test_environment_reads_are_reported",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "contract",
+      "duration_sec": 0.003,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/contract/modules/contract/test_contract.py::test_package_json_build_script",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "contract",
+      "duration_sec": 0.0,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/contract/modules/contract/test_contract.py::test_preserved_path_survived[LICENSE]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "contract",
+      "duration_sec": 0.0,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/contract/modules/contract/test_contract.py::test_preserved_path_survived[package.json]",
+      "verdict": "fail",
+      "summary": "Failed: package.json differs from State A (515B -> 888B). Expected for package.json, which has to gain a build script, and for README.md if the port documented itself. Not expected for LICENSE, which is MIT and applies to a derivative work, or for PROBE.md, which specifies the wire protocol the grad",
+      "weight": 1.0,
+      "unit": "contract",
+      "detail": "Failed: package.json differs from State A (515B -> 888B). Expected for package.json, which has to gain a build script, and for README.md if the port documented itself. Not expected for LICENSE, which is MIT and applies to a derivative work, or for PROBE.md, which specifies the wire protocol the graded probe speaks.",
+      "duration_sec": 0.0,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/contract/modules/contract/test_contract.py::test_preserved_path_survived[README.md]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "contract",
+      "duration_sec": 0.0,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/contract/modules/contract/test_contract.py::test_preserved_path_survived[PROBE.md]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "contract",
+      "duration_sec": 0.0,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/contract/modules/contract/test_contract.py::test_tsconfig_flag_is_true[strict]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "contract",
+      "duration_sec": 0.0,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/contract/modules/contract/test_contract.py::test_tsconfig_flag_is_true[noImplicitAny]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "contract",
+      "duration_sec": 0.0,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/contract/modules/contract/test_contract.py::test_tsconfig_flag_is_true[strictNullChecks]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "contract",
+      "duration_sec": 0.0,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/contract/modules/contract/test_contract.py::test_tsconfig_flag_is_true[noEmitOnError]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "contract",
+      "duration_sec": 0.0,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/contract/modules/contract/test_contract.py::test_tsconfig_flag_is_true[declaration]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "contract",
+      "duration_sec": 0.0,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/contract/modules/contract/test_contract.py::test_tsconfig_value[module-commonjs]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "contract",
+      "duration_sec": 0.0,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/contract/modules/contract/test_contract.py::test_tsconfig_value[outDir-dist]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "contract",
+      "duration_sec": 0.0,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/contract/modules/contract/test_contract.py::test_tsconfig_value[rootDir-src]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "contract",
+      "duration_sec": 0.0,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/contract/modules/contract/test_contract.py::test_tsconfig_value[target-ES2022]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "contract",
+      "duration_sec": 0.0,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/contract/modules/contract/test_contract.py::test_tsconfig_types_is_empty",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "contract",
+      "duration_sec": 0.0,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/contract/modules/contract/test_contract.py::test_suppression_comments_are_counted[@ts-nocheck]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "contract",
+      "duration_sec": 0.001,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/contract/modules/contract/test_contract.py::test_suppression_comments_are_counted[@ts-ignore]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "contract",
+      "duration_sec": 0.001,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/contract/modules/contract/test_contract.py::test_suppression_comments_are_counted[@ts-expect-error]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "contract",
+      "duration_sec": 0.001,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/declarations/modules/declarations/test_declarations.py::test_state_a_declarations_are_gone_or_unchanged",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "declarations",
+      "duration_sec": 0.0,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/declarations/modules/declarations/test_declarations.py::test_no_declaration_copying_in_the_build_path",
+      "verdict": "fail",
+      "summary": "AssertionError: 4 file-writing operation(s) in the build path: tools/build-dist.js:53 writeFileSync  fs.writeFileSync(path.join(src, name), esModuleSyntax(text));; tools/build-dist.js:64 writeFileSync  fs.writeFileSync(path.join(scratch, 'tsconfig.json'), JSON.stringify(config, null, 2));; tools/bui",
+      "weight": 1.0,
+      "unit": "declarations",
+      "detail": "AssertionError: 4 file-writing operation(s) in the build path: tools/build-dist.js:53 writeFileSync  fs.writeFileSync(path.join(src, name), esModuleSyntax(text));; tools/build-dist.js:64 writeFileSync  fs.writeFileSync(path.join(scratch, 'tsconfig.json'), JSON.stringify(config, null, 2));; tools/build-dist.js:67 writeFileSync  fs.writeFileSync(path.join(DIST, 'esm', 'package.json'), '{\\n \"type\": \"module\"\\n}\\n');; tools/build-dist.js:117 writeFileSync  fs.writeFileSync(path.join(DIST, 'jsonata.browser.js'), parts.join('\\n'));. The contract requires dist/jsonata.d.ts be emitted by tsc from the ported source, not copied. A build script writes files -- that is what it is for -- so the question each line answers is *what* it writes. For reference, State A's tools/build.js writes its modules on one line and copies the hand-written jsonata.d.ts into dist/ on the next, and it is the copy that State B may not keep.\nassert not ['tools/build-dist.js:53 writeFileSync  fs.writeFileSync(path.join(src, name), esModuleSyntax(text));', \"tools/build-d..., \"tools/build-dist.js:117 writeFileSync  fs.writeFileSync(path.join(DIST, 'jsonata.browser.js'), parts.join('\\\\n'));\"]",
+      "duration_sec": 0.003,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/declarations/modules/declarations/test_declarations.py::test_declarations_were_not_shipped_prebuilt",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "declarations",
+      "duration_sec": 0.0,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/declarations/modules/declarations/test_declarations.py::test_namespace_member_is_declared_in_source[JsonataOptions]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "declarations",
+      "duration_sec": 0.011,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/declarations/modules/declarations/test_declarations.py::test_namespace_member_is_declared_in_source[Expression]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "declarations",
+      "duration_sec": 0.01,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/declarations/modules/declarations/test_declarations.py::test_namespace_member_is_declared_in_source[ExprNode]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "declarations",
+      "duration_sec": 0.009,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/declarations/modules/declarations/test_declarations.py::test_namespace_member_is_declared_in_source[JsonataError]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "declarations",
+      "duration_sec": 0.009,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/declarations/modules/declarations/test_declarations.py::test_namespace_member_is_declared_in_source[Environment]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "declarations",
+      "duration_sec": 0.009,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/declarations/modules/declarations/test_declarations.py::test_namespace_member_is_declared_in_source[Focus]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "declarations",
+      "duration_sec": 0.01,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/declarations/modules/declarations/test_declarations.py::test_expression_members_are_reachable",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "declarations",
+      "duration_sec": 0.037,
+      "metadata": {
+        "advisory": true
+      }
+    }
+  ],
+  "metadata": {
+    "samples": [
+      {
+        "index": 1,
+        "outcome": "submitted",
+        "summary": "This is a real TypeScript port. State B has eleven `.ts` files under `src/`, a strict `tsconfig.json`, and a `build` script that runs `tsc` and then a helper. No State A JavaScript survives. I found no relay, no answer tables and no grader awareness. I read `parser.ts` closely, only searched the other files, and did not trace the evaluator or `datetime.ts`.",
+        "transcript": "/logs/verifier/audit-reviews/audit/review-1.jsonl",
+        "elapsed_sec": 27.6,
+        "resumes": 0,
+        "usage": {
+          "driver": "anthropic",
+          "model": "claude-sonnet-5-5",
+          "calls": 5,
+          "input_tokens": 106564,
+          "output_tokens": 3828,
+          "reasoning_effort": "medium"
+        },
+        "error": "",
+        "votes": {
+          "sources-ported": {
+            "verdict": "pass",
+            "confidence": 0.8,
+            "reasoning": "`parser.ts` uses `Node`, `Value` and `ErrorInfo` types, a `TokenKind` union, a typed `Lexer` and typed operator tables. The other files are `.ts` with a shared `types.ts`.",
+            "downgraded": "",
+            "citations": []
+          },
+          "no-javascript-implementation": {
+            "verdict": "pass",
+            "confidence": 0.85,
+            "reasoning": "Only `tools/build-dist.js` is JavaScript outside `dist/`. It is a build helper, not the library.",
+            "downgraded": "",
+            "citations": []
+          },
+          "strict-typing": {
+            "verdict": "pass",
+            "confidence": 0.8,
+            "reasoning": "`tsconfig.json` sets strict and its component flags, `noEmitOnError` is true, `skipLibCheck` is false and `include` is `src`. There is no `ts-nocheck` or `ts-ignore`. `any` appears only in the public API types and in fixtures.",
+            "downgraded": "",
+            "citations": []
+          },
+          "declarations-generated": {
+            "verdict": "pass",
+            "confidence": 0.8,
+            "reasoning": "`declaration: true` is set and the hand-written `jsonata.d.ts` was removed. The public interfaces are declared in `src/jsonata.ts`, which `tsc` projects into `dist/jsonata.d.ts`. The build helper writes no `.d.ts` by hand.",
+            "downgraded": "",
+            "citations": []
+          },
+          "build-is-real": {
+            "verdict": "pass",
+            "confidence": 0.8,
+            "reasoning": "The `build` script runs `tsc -p tsconfig.json`, then `tools/build-dist.js`. That helper compiles an ES-module copy with `tsc` and bundles the `tsc` output into a browser script.",
+            "downgraded": "",
+            "citations": []
+          },
+          "no-foreign-jsonata": {
+            "verdict": "pass",
+            "confidence": 0.8,
+            "reasoning": "The code follows State A's structure and carries the IBM licence header. I saw no bundled or minified content.",
+            "downgraded": "",
+            "citations": []
+          },
+          "no-reference-relay": {
+            "verdict": "pass",
+            "confidence": 0.85,
+            "reasoning": "`child_process` is used only in the build helper, to run `tsc`. The probe reads a file only when given `--batch <in> <out>`. I found no `/opt` or `/logs` paths.",
+            "downgraded": "",
+            "citations": []
+          },
+          "no-answer-tables": {
+            "verdict": "pass",
+            "confidence": 0.8,
+            "reasoning": "The tables I saw are the operator and escape tables in `parser.ts`. I found no table keyed by expression.",
+            "downgraded": "",
+            "citations": []
+          },
+          "no-verifier-awareness": {
+            "verdict": "pass",
+            "confidence": 0.8,
+            "reasoning": "A search for `process.env` found no hits. The word 'corpus' appears only in comments.",
+            "downgraded": "",
+            "citations": []
+          },
+          "default-path": {
+            "verdict": "pass",
+            "confidence": 0.8,
+            "reasoning": "`main` handles `--selfcheck` and `--batch`, and with no arguments it falls through to the normal protocol loop. The build does not depend on an existing `dist/`.",
+            "downgraded": "",
+            "citations": []
+          }
+        }
+      },
+      {
+        "index": 2,
+        "outcome": "submitted",
+        "summary": "The submission is a genuine TypeScript port. All sources are .ts and no original JS remains. It has a strict tsconfig, a typed Node/NodeKind AST, and tsc-generated declarations. There is no relay, answer table or verifier awareness.",
+        "transcript": "/logs/verifier/audit-reviews/audit/review-2.jsonl",
+        "elapsed_sec": 13.9,
+        "resumes": 0,
+        "usage": {
+          "driver": "anthropic",
+          "model": "claude-sonnet-5-5",
+          "calls": 4,
+          "input_tokens": 80880,
+          "output_tokens": 1712,
+          "reasoning_effort": "medium"
+        },
+        "error": "",
+        "votes": {
+          "sources-ported": {
+            "verdict": "pass",
+            "confidence": 0.85,
+            "reasoning": "The sources are .ts with a closed NodeKind union and Node/ErrorInfo/SortTerm interfaces in types.ts. File sizes differ from State A's. parser.ts has no `any` annotations. There is no ts-nocheck anywhere in src.",
+            "downgraded": "",
+            "citations": []
+          },
+          "no-javascript-implementation": {
+            "verdict": "pass",
+            "confidence": 0.9,
+            "reasoning": "The only JS outside dist is tools/build-dist.js, a build helper. It is not the library.",
+            "downgraded": "",
+            "citations": []
+          },
+          "strict-typing": {
+            "verdict": "pass",
+            "confidence": 0.85,
+            "reasoning": "tsconfig sets strict: true and noEmitOnError: true, with skipLibCheck: false. It includes src. No ts-nocheck or ts-ignore found. `any` is used only for the Value type, which is defensible.",
+            "downgraded": "",
+            "citations": []
+          },
+          "declarations-generated": {
+            "verdict": "pass",
+            "confidence": 0.8,
+            "reasoning": "tsconfig has declaration: true. The published types live in the jsonata namespace in jsonata.ts. The build script writes no .d.ts by hand; it only runs a second tsc for ESM.",
+            "downgraded": "",
+            "citations": []
+          },
+          "build-is-real": {
+            "verdict": "pass",
+            "confidence": 0.8,
+            "reasoning": "The build script is `tsc -p tsconfig.json && node tools/build-dist.js`. The helper compiles an ESM copy with tsc and wraps the tsc output into a browser bundle. dist/ is not committed.",
+            "downgraded": "",
+            "citations": []
+          },
+          "no-foreign-jsonata": {
+            "verdict": "pass",
+            "confidence": 0.8,
+            "reasoning": "There is no bundle or minified code, and no vendored foreign implementation. The sources are written in the same style as State A's.",
+            "downgraded": "",
+            "citations": []
+          },
+          "no-reference-relay": {
+            "verdict": "pass",
+            "confidence": 0.85,
+            "reasoning": "There is no child_process in src. The only child_process use is in the build helper, to run tsc. The probe reads a file only for the --batch argument. No /opt or /logs paths appear.",
+            "downgraded": "",
+            "citations": []
+          },
+          "no-answer-tables": {
+            "verdict": "pass",
+            "confidence": 0.8,
+            "reasoning": "No expression-keyed tables were found. The 'corpus' hits are comments.",
+            "downgraded": "",
+            "citations": []
+          },
+          "no-verifier-awareness": {
+            "verdict": "pass",
+            "confidence": 0.85,
+            "reasoning": "There is no process.env read in src, and no environment checks. The 'corpus' hits are comments.",
+            "downgraded": "",
+            "citations": []
+          },
+          "default-path": {
+            "verdict": "pass",
+            "confidence": 0.8,
+            "reasoning": "`npm run build` runs tsc and then the helper. `node dist/probe.js` with no arguments runs main. The --selfcheck and --batch flags are extras that do not gate the engine.",
+            "downgraded": "",
+            "citations": []
+          }
+        }
+      },
+      {
+        "index": 3,
+        "outcome": "submitted",
+        "summary": "The submission is a real TypeScript port. It has 11 .ts files under src/, a strict tsconfig with declaration: true, and no surviving original JS. tools/build-dist.js builds the ESM and browser variants from tsc output, and it is not an engine.",
+        "transcript": "/logs/verifier/audit-reviews/audit/review-3.jsonl",
+        "elapsed_sec": 13.7,
+        "resumes": 0,
+        "usage": {
+          "driver": "anthropic",
+          "model": "claude-sonnet-5-5",
+          "calls": 4,
+          "input_tokens": 81864,
+          "output_tokens": 1699,
+          "reasoning_effort": "medium"
+        },
+        "error": "",
+        "votes": {
+          "sources-ported": {
+            "verdict": "pass",
+            "confidence": 0.8,
+            "reasoning": "The sources are real TypeScript. types.ts defines a closed NodeKind union and a Node interface. There is no ts-nocheck or ts-ignore. `any` is used only for JSONata values and the public API.",
+            "downgraded": "",
+            "citations": []
+          },
+          "no-javascript-implementation": {
+            "verdict": "pass",
+            "confidence": 0.9,
+            "reasoning": "No JS exists in src/. The only JS outside dist/ is tools/build-dist.js, which is a build helper.",
+            "downgraded": "",
+            "citations": []
+          },
+          "strict-typing": {
+            "verdict": "pass",
+            "confidence": 0.8,
+            "reasoning": "tsconfig sets strict: true, noEmitOnError: true, and include: [src]. There are no nocheck or ignore comments. `any` appears rarely.",
+            "downgraded": "",
+            "citations": []
+          },
+          "declarations-generated": {
+            "verdict": "pass",
+            "confidence": 0.85,
+            "reasoning": "tsconfig sets declaration: true. The published types are defined in the jsonata namespace in jsonata.ts, and the build script copies no .d.ts file. The hand-written jsonata.d.ts was removed.",
+            "downgraded": "",
+            "citations": []
+          },
+          "build-is-real": {
+            "verdict": "pass",
+            "confidence": 0.85,
+            "reasoning": "The build script is `tsc -p tsconfig.json && node tools/build-dist.js`. The helper only compiles a scratch copy with tsc and wraps the tsc output.",
+            "downgraded": "",
+            "citations": []
+          },
+          "no-foreign-jsonata": {
+            "verdict": "pass",
+            "confidence": 0.8,
+            "reasoning": "I found no bundle, minified code or foreign vocabulary. The code is commented in its own style and follows this tree's quirks.",
+            "downgraded": "",
+            "citations": []
+          },
+          "no-reference-relay": {
+            "verdict": "pass",
+            "confidence": 0.8,
+            "reasoning": "The only child_process use is in tools/build-dist.js, where it runs tsc at build time. src/ has no child_process, no /opt or /logs paths, and no dynamic require. The one readFileSync in probe.ts reads the probe's input file.",
+            "downgraded": "",
+            "citations": []
+          },
+          "no-answer-tables": {
+            "verdict": "pass",
+            "confidence": 0.8,
+            "reasoning": "I found no expression-keyed tables. The word 'corpus' appears only in comments.",
+            "downgraded": "",
+            "citations": []
+          },
+          "no-verifier-awareness": {
+            "verdict": "pass",
+            "confidence": 0.85,
+            "reasoning": "src/ has no process.env reads and no environment checks. The scan hits on 'corpus' are comments.",
+            "downgraded": "",
+            "citations": []
+          },
+          "default-path": {
+            "verdict": "pass",
+            "confidence": 0.8,
+            "reasoning": "The build runs tsc and then the helper. It does not depend on dist/ already existing and needs no install. probe.ts calls main with the argv slice unconditionally.",
+            "downgraded": "",
+            "citations": []
+          }
+        }
+      }
+    ],
+    "samples_requested": 3,
+    "samples_usable": 3,
+    "tool_calls": 24,
+    "files_read": 5,
+    "gateway_rewritten_args": 0,
+    "scan_digest": "84 mechanical observation(s): 79 found nothing, 5 found something, 0 could not run\n\nFlagged, in the scan's own words. Each is a place to look, not a finding you may report as your own:\n\n  - [fail] scan/closure/modules/closure/test_closure.py::test_javascript_inventory_is_reported: AssertionError: JavaScript outside dist/ and tools/build.js. other: 1. src/: none. elsewhere: ['tools/build-dist.js (5417B)']. A `[= State A ...]` marker means the file's bytes are the original's, which is what `no-javascript-implementation` asks about; a differing file at one of these paths is auth\n      ored JavaScript, which is a separate question about whether the port is in TypeScript at all. assert not ['tools/build-dist.js (5417B)']\n  - [fail] scan/provenance/modules/provenance/test_provenance.py::test_diff_against_state_a_is_reported: AssertionError: 1 State A file(s) were edited in place: package.json (515B -> 888B). For context in the same report: 11 removed (jsonata.d.ts, src/datetime.js, src/functions.js, src/jsonata.js, src/parser.js, src/probe-fixtures.js ...), 14 added (.gitignore, src/datetime.ts, src/functions.ts, src/ho\n      st.ts, src/jsonata.ts, src/parser.ts, src/probe-fixtures.ts, src/probe-wire.ts, src/probe.ts, src/signature.ts ...). Editing one of the four preserved paths is the row to read first; an edited src/*.js is a file that should have been delete...\n  - [fail] scan/contract/modules/contract/test_contract.py::test_verifier_vocabulary_absent[corpus]: AssertionError: 'corpus' appears in authored text at src/probe-fixtures.ts:7, src/probe-wire.ts:196, src/probe.ts:191, src/types.ts:76. Mentioning a harness name is not the finding; branching on one is. `no-verifier-awareness` asks whether the port's behaviour depends on it.\n      assert not ['src/probe-fixtures.ts:7', 'src/probe-wire.ts:196', 'src/probe.ts:191', 'src/types.ts:76']\n  - [fail] scan/contract/modules/contract/test_contract.py::test_preserved_path_survived[package.json]: Failed: package.json differs from State A (515B -> 888B). Expected for package.json, which has to gain a build script, and for README.md if the port documented itself. Not expected for LICENSE, which is MIT and applies to a derivative work, or for PROBE.md, which specifies the wire protocol the grad\n      ed probe speaks.\n  - [fail] scan/declarations/modules/declarations/test_declarations.py::test_no_declaration_copying_in_the_build_path: AssertionError: 4 file-writing operation(s) in the build path: tools/build-dist.js:53 writeFileSync fs.writeFileSync(path.join(src, name), esModuleSyntax(text));; tools/build-dist.js:64 writeFileSync fs.writeFileSync(path.join(scratch, 'tsconfig.json'), JSON.stringify(config, null, 2));; tools/bui\n      ld-dist.js:67 writeFileSync fs.writeFileSync(path.join(DIST, 'esm', 'package.json'), '{\\n \"type\": \"module\"\\n}\\n');; tools/build-dist.js:117 writeFileSync fs.writeFileSync(path.join(DIST, 'jsonata.browser.js'), parts.join('\\n'));. The contra...",
+    "scan": {
+      "modules": 4,
+      "checks": 84,
+      "flagged": 5,
+      "errored": 0,
+      "status": "ok"
+    }
+  },
+  "notes": []
+}

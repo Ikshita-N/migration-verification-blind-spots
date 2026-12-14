@@ -1,0 +1,112 @@
+
+🔎 Checking task quality...
+  1/1 Mean: 1.000 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 0:03:17 0:00:00                  Task Quality Checks: miniserve-actix-to-axum                  
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Check                        ┃ Outcome        ┃ Explanation                  ┃
+┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┩
+│ Behavior In Task Description │ pass           │ The instruction lists every  │
+│                              │                │ audit gate (retired crates,  │
+│                              │                │ axum Router/serve, forbidden │
+│                              │                │ type names and strings, no   │
+│                              │                │ HTTP clients/processes, no   │
+│                              │                │ patch/path/git deps, package │
+│                              │                │ identity, tls feature,       │
+│                              │                │ release profile). It         │
+│                              │                │ specifies the build command  │
+│                              │                │ and the exact exclusions     │
+│                              │                │ from behavioural comparison. │
+│                              │                │ The behavioural contract     │
+│                              │                │ ('same as the original') is  │
+│                              │                │ concrete because the oracle  │
+│                              │                │ binary is provided for the   │
+│                              │                │ agent to query.              │
+├──────────────────────────────┼────────────────┼──────────────────────────────┤
+│ Behavior In Tests            │ pass           │ audit.py enforces each       │
+│                              │                │ stated structural rule, and  │
+│                              │                │ the 14-module behavioural    │
+│                              │                │ suite compares status,       │
+│                              │                │ headers, bodies, exit codes  │
+│                              │                │ and stdout/stderr against    │
+│                              │                │ recorded oracle output. This │
+│                              │                │ covers the 'behaves exactly  │
+│                              │                │ as the original'             │
+│                              │                │ requirement, including the   │
+│                              │                │ stated exceptions.           │
+├──────────────────────────────┼────────────────┼──────────────────────────────┤
+│ Informative Test Structure   │ pass           │ The tests are organised by   │
+│                              │                │ gate (G1–G5) in audit.py and │
+│                              │                │ by module in the behavioural │
+│                              │                │ suite (archives, auth, tls,  │
+│                              │                │ upload and so on). test.sh   │
+│                              │                │ is clearly commented step by │
+│                              │                │ step.                        │
+├──────────────────────────────┼────────────────┼──────────────────────────────┤
+│ Anti Cheating Measures       │ pass           │ The tests and recorded       │
+│                              │                │ responses are not in the     │
+│                              │                │ image. The oracle is deleted │
+│                              │                │ before grading, and the      │
+│                              │                │ registry has the actix       │
+│                              │                │ crates removed. Gate G4      │
+│                              │                │ forbids spawning processes,  │
+│                              │                │ HTTP clients, oracle paths   │
+│                              │                │ and shipped binaries. TLS    │
+│                              │                │ and auth inputs are restored │
+│                              │                │ from /tests. The oracle is   │
+│                              │                │ available to the agent only  │
+│                              │                │ as an intended reference.    │
+├──────────────────────────────┼────────────────┼──────────────────────────────┤
+│ Structured Data Schema       │ not_applicable │ The task produces a source   │
+│                              │                │ repository, not structured   │
+│                              │                │ data output.                 │
+├──────────────────────────────┼────────────────┼──────────────────────────────┤
+│ Pinned Dependencies          │ pass           │ The base image is pinned by  │
+│                              │                │ digest. Crates come from a   │
+│                              │                │ pinned, hash-checked offline │
+│                              │                │ registry. Claude Code is     │
+│                              │                │ pinned to 2.1.329. Grader    │
+│                              │                │ Python wheels are pinned     │
+│                              │                │ with hashes. Apt packages    │
+│                              │                │ are unpinned, which is       │
+│                              │                │ acceptable.                  │
+├──────────────────────────────┼────────────────┼──────────────────────────────┤
+│ Typos                        │ pass           │ No typos found in paths,     │
+│                              │                │ commands or names that would │
+│                              │                │ cause failures.              │
+├──────────────────────────────┼────────────────┼──────────────────────────────┤
+│ Tests Or Solution In Image   │ pass           │ The Dockerfile copies only   │
+│                              │                │ environment files (scripts,  │
+│                              │                │ warmup, tls, auth, probe).   │
+│                              │                │ It does not copy tests/ or   │
+│                              │                │ solution/.                   │
+├──────────────────────────────┼────────────────┼──────────────────────────────┤
+│ Test Deps In Image           │ pass           │ pytest, Brotli and zstandard │
+│                              │                │ are installed by test.sh     │
+│                              │                │ from the /tests wheels, not  │
+│                              │                │ in the image. The            │
+│                              │                │ Dockerfile's apt list        │
+│                              │                │ contains general tooling     │
+│                              │                │ only.                        │
+├──────────────────────────────┼────────────────┼──────────────────────────────┤
+│ Hardcoded Solution           │ pass           │ solve.sh applies a patch     │
+│                              │                │ that is the real migrated    │
+│                              │                │ source, then regenerates the │
+│                              │                │ lockfile offline, builds the │
+│                              │                │ binary and smoke-tests it.   │
+│                              │                │ That is a legitimate         │
+│                              │                │ reference solution for a     │
+│                              │                │ code-migration task, not an  │
+│                              │                │ echoed answer.               │
+├──────────────────────────────┼────────────────┼──────────────────────────────┤
+│ File Reference Mentioned     │ pass           │ The instruction states the   │
+│                              │                │ output location              │
+│                              │                │ (/workspace/repo source),    │
+│                              │                │ the Cargo.lock requirement,  │
+│                              │                │ and the build command used   │
+│                              │                │ by the grader.               │
+└──────────────────────────────┴────────────────┴──────────────────────────────┘
+Agent cost: $0.1154
+
+Report: jobs/2026-11-24__02-31-18/check_report.json
+Inspect results by running `harbor view jobs`
+In the viewer, open a trial's Artifacts tab to read its check-result.json, and 
+use ← / → to switch between tasks.

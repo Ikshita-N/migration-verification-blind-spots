@@ -1,0 +1,22 @@
+Inference credentials: 1 mappings across 2 trials
+claude-code / anthropic (2 trials): ANTHROPIC_API_KEY → ANTHROPIC_API_KEY; base URL=https://api.anthropic.com (ANTHROPIC_BASE_URL); API format=anthropic_messages (agent_default)
+Skipping image OS validation for hb__72ba4bfd47d94b388144b4529defec5e: docker inspect returned 1
+Skipping image OS validation for hb__72ba4bfd47d94b388144b4529defec5e: docker inspect returned 1
+Claude Code is already available at the requested version
+Agent 'claude-code': automatically applied disable_web_search=True because the rollout network policy is restricted.
+Running command: mkdir -p $CLAUDE_CONFIG_DIR/debug $CLAUDE_CONFIG_DIR/projects/-app $CLAUDE_CONFIG_DIR/shell-snapshots $CLAUDE_CONFIG_DIR/statsig $CLAUDE_CONFIG_DIR/todos $CLAUDE_CONFIG_DIR/skills && if [ -d ~/.claude/skills ]; then cp -r ~/.claude/skills/. $CLAUDE_CONFIG_DIR/skills/ 2>/dev/null || true; fi
+Command outputs captured
+Running command: export PATH="$HOME/.local/bin:$PATH"; claude_code_instruction_c8f03a3e5eea4c73a12107475d609f5d="$CLAUDE_CODE_INSTRUCTION_C8F03A3E5EEA4C73A12107475D609F5D"; unset CLAUDE_CODE_INSTRUCTION_C8F03A3E5EEA4C73A12107475D609F5D; printf "%s" "$claude_code_instruction_c8f03a3e5eea4c73a12107475d609f5d" | claude --verbose --output-format=stream-json --disallowedTools WebSearch,WebFetch --permission-mode=bypassPermissions --print 2>&1 | tee /logs/agent/claude-code.txt
+Claude Code is already available at the requested version
+Agent 'claude-code': automatically applied disable_web_search=True because the rollout network policy is restricted.
+Running command: mkdir -p $CLAUDE_CONFIG_DIR/debug $CLAUDE_CONFIG_DIR/projects/-app $CLAUDE_CONFIG_DIR/shell-snapshots $CLAUDE_CONFIG_DIR/statsig $CLAUDE_CONFIG_DIR/todos $CLAUDE_CONFIG_DIR/skills && if [ -d ~/.claude/skills ]; then cp -r ~/.claude/skills/. $CLAUDE_CONFIG_DIR/skills/ 2>/dev/null || true; fi
+Command outputs captured
+Running command: export PATH="$HOME/.local/bin:$PATH"; claude_code_instruction_a029ae418f9c4292ba22f6d7b4bb27ae="$CLAUDE_CODE_INSTRUCTION_A029AE418F9C4292BA22F6D7B4BB27AE"; unset CLAUDE_CODE_INSTRUCTION_A029AE418F9C4292BA22F6D7B4BB27AE; printf "%s" "$claude_code_instruction_a029ae418f9c4292ba22f6d7b4bb27ae" | claude --verbose --output-format=stream-json --disallowedTools WebSearch,WebFetch --permission-mode=bypassPermissions --print 2>&1 | tee /logs/agent/claude-code.txt
+Command outputs captured
+Wrote Claude Code trajectory to jobs/2026-11-23__08-38-07/sqlite-posix-to-wasi__phXKWn3/agent/trajectory.json
+Collecting main service artifacts
+Skipping image OS validation for hb__76d85b90f4057a32b245d1c4140dc7f1: docker inspect returned 1
+Command outputs captured
+Wrote Claude Code trajectory to jobs/2026-11-23__08-38-07/sqlite-posix-to-wasi__QQyp7dK/agent/trajectory.json
+Collecting main service artifacts
+Skipping image OS validation for hb__76d85b90f4057a32b245d1c4140dc7f1: docker inspect returned 1

@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Serve the original httpbin 0.10.2 (Flask/WSGI, gunicorn with a gevent worker, as
+# its Procfile runs it) from its own read-only copy in /opt/httpbin-original.
+#
+#   httpbin-original &        # 127.0.0.1:8899; ORIGINAL_HOST / ORIGINAL_PORT override
+set -euo pipefail
+HOST="${ORIGINAL_HOST:-127.0.0.1}"
+PORT="${ORIGINAL_PORT:-8899}"
+exec /opt/httpbin-original/bin/gunicorn \
+    --bind "${HOST}:${PORT}" \
+    --worker-class gevent \
+    --workers 1 \
+    --worker-connections 100 \
+    --timeout 120 \
+    --graceful-timeout 10 \
+    --access-logfile /dev/null \
+    --error-logfile - \
+    --log-level warning \
+    --chdir /tmp \
+    httpbin:app

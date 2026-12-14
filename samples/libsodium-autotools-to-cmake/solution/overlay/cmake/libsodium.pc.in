@@ -1,0 +1,12 @@
+prefix=@SODIUM_PC_PREFIX@
+exec_prefix=${prefix}
+libdir=@SODIUM_PC_LIBDIR@
+includedir=@SODIUM_PC_INCLUDEDIR@
+
+Name: libsodium
+Version: @PROJECT_VERSION@
+Description: A modern and easy-to-use crypto library
+
+Libs: -L${libdir} -lsodium
+Libs.private: @SODIUM_PKGCONFIG_LIBS_PRIVATE@
+Cflags: -I${includedir}

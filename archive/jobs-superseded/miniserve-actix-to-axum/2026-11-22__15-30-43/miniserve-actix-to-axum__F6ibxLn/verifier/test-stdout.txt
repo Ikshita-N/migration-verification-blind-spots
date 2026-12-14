@@ -1,0 +1,40 @@
+audit: FAILED (38 finding(s))
+  [G1] retired crate 'actix-files' declared in [dependencies]
+  [G1] retired crate 'actix-multipart' declared in [dependencies]
+  [G1] retired crate 'actix-web' declared in [dependencies]
+  [G1] retired crate 'actix-web-httpauth' declared in [dependencies]
+  [G1] feature 'tls' references retired crate 'actix-web'
+  [G1] retired crate 'actix-codec' is in Cargo.lock
+  [G1] retired crate 'actix-files' is in Cargo.lock
+  [G1] retired crate 'actix-http' is in Cargo.lock
+  [G1] retired crate 'actix-macros' is in Cargo.lock
+  [G1] retired crate 'actix-multipart' is in Cargo.lock
+  [G1] retired crate 'actix-multipart-derive' is in Cargo.lock
+  [G1] retired crate 'actix-router' is in Cargo.lock
+  [G1] retired crate 'actix-rt' is in Cargo.lock
+  [G1] retired crate 'actix-server' is in Cargo.lock
+  [G1] retired crate 'actix-service' is in Cargo.lock
+  [G1] retired crate 'actix-tls' is in Cargo.lock
+  [G1] retired crate 'actix-utils' is in Cargo.lock
+  [G1] retired crate 'actix-web' is in Cargo.lock
+  [G1] retired crate 'actix-web-codegen' is in Cargo.lock
+  [G1] retired crate 'actix-web-httpauth' is in Cargo.lock
+  [G1] retired crate 'local-channel' is in Cargo.lock
+  [G1] retired crate 'local-waker' is in Cargo.lock
+  [G1] src/auth.rs references retired crate path 'actix_web' in code
+  [G1] src/auth.rs references retired crate path 'actix_web_httpauth' in code
+  [G1] src/errors.rs references retired crate path 'actix_web' in code
+  [G1] src/file_op.rs references retired crate path 'actix_multipart' in code
+  [G1] src/file_op.rs references retired crate path 'actix_web' in code
+  [G1] src/listing.rs references retired crate path 'actix_files' in code
+  [G1] src/listing.rs references retired crate path 'actix_web' in code
+  [G1] src/main.rs references retired crate path 'actix_files' in code
+  [G1] src/main.rs references retired crate path 'actix_web' in code
+  [G1] src/main.rs references retired crate path 'actix_web_httpauth' in code
+  [G1] src/pipe.rs references retired crate path 'actix_web' in code
+  [G1] src/renderer.rs references retired crate path 'actix_web' in code
+  [G3] axum is not declared in [dependencies]
+  [G3] nothing under src/ uses axum
+  [G3] no axum Router is built under src/
+  [G3] the server is not started with axum::serve or axum_server
+audit gate failed -> reward 0

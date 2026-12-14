@@ -1,0 +1,55 @@
+{
+  "results": [
+    {
+      "checks": {
+        "behavior_in_task_description": {
+          "explanation": "The ~55KB instruction.md specifies byte-exact probe behaviour, build constraints (tsconfig flags, offline, reproducible), the three package forms, declaration/ExprNode requirements, and tree cleanliness rules. These cover what the tests and audits check.",
+          "outcome": "pass"
+        },
+        "behavior_in_tests": {
+          "explanation": "Behavioural modules, the JSONata test suite, type-consumer compile tests, ESM/CJS/browser checks, and the audit and contract modules cover the stated requirements.",
+          "outcome": "pass"
+        },
+        "informative_test_structure": {
+          "explanation": "Tests are organised into named modules (api, build, errors, types, structure and others), with audit and extended directories, a suite.toml and evaluation.toml, and extensive comments.",
+          "outcome": "pass"
+        },
+        "anti_cheating_measures": {
+          "explanation": "The agent image holds only the original source, with no tests, contract or baseline under /opt. The network is limited to the model gateway. Tests rebuild from source in a separate verifier container. Audits reject leftover JS, binaries, any-typing and tsconfig weakening, and an LLM judge reviews the result.",
+          "outcome": "pass"
+        },
+        "structured_data_schema": {
+          "explanation": "The probe protocol is documented in PROBE.md, which is part of the repo, and instruction.md points to it. The type surface is described by reference to the existing jsonata.d.ts and PROBE.md.",
+          "outcome": "pass"
+        },
+        "pinned_dependencies": {
+          "explanation": "The base image is pinned by digest, apt packages are version-pinned to a Debian snapshot, node and tsc are checksum-verified, Claude Code is pinned to 2.1.329, and pip installs use require-hashes.",
+          "outcome": "pass"
+        },
+        "typos": {
+          "explanation": "I found no typos in paths, commands or names.",
+          "outcome": "pass"
+        },
+        "tests_or_solution_in_image": {
+          "explanation": "The environment Dockerfile copies only original.tar.gz. The tests and solution directories are not copied into the agent image.",
+          "outcome": "pass"
+        },
+        "test_deps_in_image": {
+          "explanation": "The agent image contains node, tsc, git, python3 and Claude Code, which are the agent's working tools. Test-only dependencies such as pip packages and the oracle assets live in the separate tests/Dockerfile.",
+          "outcome": "pass"
+        },
+        "hardcoded_solution": {
+          "explanation": "solve.sh removes the JS sources, applies a TypeScript port patch (a full rewrite), builds, and smoke-tests all three forms. The patch is actual implementation source, not an echoed answer.",
+          "outcome": "pass"
+        },
+        "file_reference_mentioned": {
+          "explanation": "The required artifacts (src/*.ts, tsconfig.json, package.json build script, dist/probe.js, dist/jsonata.js, dist/jsonata.browser.js, dist/jsonata.d.ts) and the files to remove are named in instruction.md.",
+          "outcome": "pass"
+        }
+      },
+      "cost_usd": 0.0944177,
+      "task_name": "jsonata-js-to-typescript",
+      "error": null
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+Agent 'nop' does not declare an options_model; leftover kwargs are ignored
+Building Docker image harbor-prebuilt:harbor-docker-egress-control-sidecar--e9f39ce1643ee690 from /Users/ikshita/.local/share/uv/tools/harbor/lib/python3.12/site-packages/harbor/environments/docker/harbor-docker-egress-control-sidecar using /Users/ikshita/.local/share/uv/tools/harbor/lib/python3.12/site-packages/harbor/environments/docker/harbor-docker-egress-control-sidecar/Dockerfile at 2026-11-22 10:00:49.290440+00:00
+Skipping image OS validation for hb__84f42ca178be1257daec2dbf1a8a80d1: docker inspect returned 1
+Agent 'nop' exposes no native web search or fetch tools for Harbor to disable; continuing. Sandbox network policy still applies.
+Collecting main service artifacts

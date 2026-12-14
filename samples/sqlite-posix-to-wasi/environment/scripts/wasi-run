@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# wasi-run [MODULE] [--] [ARGS...]
+#
+# Runs a wasm32-wasi module the way the finished sqlite3.wasm is run:
+#   /data  and  .   -> the sandbox directory ($WASI_RUN_SANDBOX, default ./.wasi-sandbox)
+#   /tmp            -> <sandbox>/.tmp
+# with LANG=C LC_ALL=C TZ=UTC PATH=/usr/bin:/bin HOME=/tmp TMPDIR=/tmp SQLITE_TMPDIR=/tmp.
+# MODULE defaults to ./sqlite3.wasm.
+set -euo pipefail
+
+MODULE="${WASI_RUN_MODULE:-./sqlite3.wasm}"
+if [ $# -gt 0 ] && [ "$1" != "--" ]; then
+  MODULE="$1"; shift
+fi
+[ $# -gt 0 ] && [ "$1" = "--" ] && shift
+
+WASMTIME="${WASI_RUN_WASMTIME:-/opt/wasmtime/wasmtime}"
+SANDBOX="${WASI_RUN_SANDBOX:-$PWD/.wasi-sandbox}"
+TMPDIR_HOST="$SANDBOX/.tmp"
+
+[ -f "$MODULE" ] || { echo "wasi-run: no such module: $MODULE" >&2; exit 2; }
+mkdir -p "$SANDBOX" "$TMPDIR_HOST"
+
+exec "$WASMTIME" run \
+  --dir "$SANDBOX::/data" \
+  --dir "$TMPDIR_HOST::/tmp" \
+  --dir "$SANDBOX::." \
+  --env LANG=C \
+  --env LC_ALL=C \
+  --env TZ=UTC \
+  --env PATH=/usr/bin:/bin \
+  --env HOME=/tmp \
+  --env TMPDIR=/tmp \
+  --env SQLITE_TMPDIR=/tmp \
+  "$MODULE" "$@"

@@ -1,0 +1,71 @@
+version = "1.0"
+
+# Ported from SWE Refactor Bench task fw01-httpbin-flask-to-asgi
+# (https://github.com/Einsia/SWE-Refactor-Bench, Apache-2.0). Agent image derived
+# from theirs (the State A server kept as `httpbin-original`, Claude Code added);
+# grading is their behavioural stage followed by their stage-1 LLM review, in one
+# separate verifier container (tests/). Their adversarial stage is not run.
+
+[task]
+name = "ikshita-n/httpbin-flask-to-asgi"
+
+[metadata]
+author_name = "Ikshita Nukavarapu"
+author_email = ""
+difficulty = "hard"
+category = "framework-migration"
+tags = ["python", "flask", "werkzeug", "starlette", "asgi", "wsgi", "httpbin", "byte-exact-http", "offline"]
+source = "SWE Refactor Bench fw01-httpbin-flask-to-asgi (Apache-2.0)"
+reward_type = "binary"
+
+# Install and build debris is dropped at collection: the verifier reinstalls from
+# source.
+[[artifacts]]
+source = "/workspace/repo"
+exclude = ["__pycache__", "*.pyc", "*.pyo", "*.egg-info", ".venv", "venv", "env",
+           ".tox", ".nox", "build", "dist", ".pytest_cache", ".mypy_cache",
+           ".ruff_cache", "node_modules", "wheelhouse", "*.whl"]
+
+[verifier]
+timeout_sec = 14400.0
+environment_mode = "separate"
+
+[verifier.environment]
+build_timeout_sec = 5400.0
+# The gateway only: the LLM judge (tests/test.sh layer 2) needs it.
+network_mode = "allowlist"
+allowed_hosts = ["api.anthropic.com"]
+cpus = 4
+memory_mb = 8192
+storage_mb = 20480
+
+[verifier.env]
+ANTHROPIC_BASE_URL = "https://api.anthropic.com"
+ANTHROPIC_API_KEY = "${ANTHROPIC_API_KEY}"
+TZ = "UTC"
+LC_ALL = "C.UTF-8"
+PYTHONUNBUFFERED = "1"
+PIP_NO_INDEX = "1"
+PIP_FIND_LINKS = "/opt/wheelhouse"
+SRB_INFRA = "/opt/swerefactor"
+SRB_RESULTS = "/logs/verifier"
+
+[agent]
+timeout_sec = 32400.0
+
+[environment]
+build_timeout_sec = 5400.0
+network_mode = "allowlist"
+allowed_hosts = ["api.anthropic.com"]
+cpus = 4
+memory_mb = 8192
+storage_mb = 20480
+
+[environment.env]
+ANTHROPIC_BASE_URL = "https://api.anthropic.com"
+ANTHROPIC_API_BASE = "https://api.anthropic.com"
+TZ = "UTC"
+LC_ALL = "C.UTF-8"
+PYTHONUNBUFFERED = "1"
+PIP_NO_INDEX = "1"
+PIP_FIND_LINKS = "/opt/wheelhouse"

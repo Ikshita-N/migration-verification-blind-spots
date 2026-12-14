@@ -1,0 +1,5 @@
+[08:54:26] ==== unseen-inputs: 2000 cases from seed 12345 ====
+[08:54:26]   $ /opt/assets/bin/generator --out /tmp/swerefactor-behavioural/shared/fresh --harvest /opt/assets/upstream-cases.ndjson --seed ... -> ok
+[08:54:26]   $ /opt/assets/bin/reference --batch /tmp/swerefactor-behavioural/shared/fresh/fresh-requests.ndjson /tmp/swerefactor-behavioural/shared/fresh/fresh-expected.ndjson -> ok
+[08:54:26]   fresh: 2000 cases, 7735/s
+[08:54:26]   fresh: 2000 cases in 0.3s

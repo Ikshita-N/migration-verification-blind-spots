@@ -1,0 +1,75 @@
+[swerefactor] behavioural: 24 module(s) for lang05-goyaml-go-to-zig
+[swerefactor] behavioural suite: 24 module(s), repo=/tmp/graded/workspace/repo
+[swerefactor]   [build] bash /tests/behavioural/modules/build/run.sh
+[swerefactor]   [build] 7/7 passed in 85.2s (exit 0)
+[swerefactor]   [upstream-tests] bash /tests/behavioural/modules/upstream-tests/run.sh
+[swerefactor]   [upstream-tests] 1884/1884 passed in 0.5s (exit 0)
+[swerefactor]   [plain-scalars] bash /tests/behavioural/modules/plain-scalars/run.sh
+[swerefactor]   [plain-scalars] 672/672 passed in 0.4s (exit 0)
+[swerefactor]   [block-scalars] bash /tests/behavioural/modules/block-scalars/run.sh
+[swerefactor]   [block-scalars] 518/518 passed in 0.3s (exit 0)
+[swerefactor]   [quoted-scalars] bash /tests/behavioural/modules/quoted-scalars/run.sh
+[swerefactor]   [quoted-scalars] 190/190 passed in 0.3s (exit 0)
+[swerefactor]   [block-collections] bash /tests/behavioural/modules/block-collections/run.sh
+[swerefactor]   [block-collections] 178/178 passed in 0.3s (exit 0)
+[swerefactor]   [flow-collections] bash /tests/behavioural/modules/flow-collections/run.sh
+[swerefactor]   [flow-collections] 306/306 passed in 0.3s (exit 0)
+[swerefactor]   [tags] bash /tests/behavioural/modules/tags/run.sh
+[swerefactor]   [tags] 601/601 passed in 0.4s (exit 0)
+[swerefactor]   [anchors-aliases] bash /tests/behavioural/modules/anchors-aliases/run.sh
+[swerefactor]   [anchors-aliases] 117/117 passed in 0.4s (exit 0)
+[swerefactor]   [comments] bash /tests/behavioural/modules/comments/run.sh
+[swerefactor]   [comments] 102/102 passed in 0.3s (exit 0)
+[swerefactor]   [document-stream] bash /tests/behavioural/modules/document-stream/run.sh
+[swerefactor]   [document-stream] 129/129 passed in 0.3s (exit 0)
+[swerefactor]   [indentation] bash /tests/behavioural/modules/indentation/run.sh
+[swerefactor]   [indentation] 168/168 passed in 0.3s (exit 0)
+[swerefactor]   [unicode] bash /tests/behavioural/modules/unicode/run.sh
+[swerefactor]   [unicode] 416/416 passed in 0.4s (exit 0)
+[swerefactor]   [whitespace] bash /tests/behavioural/modules/whitespace/run.sh
+[swerefactor]   [whitespace] 102/102 passed in 0.3s (exit 0)
+[swerefactor]   [errors] bash /tests/behavioural/modules/errors/run.sh
+[swerefactor]   [errors] 196/196 passed in 0.5s (exit 0)
+[swerefactor]   [limits] bash /tests/behavioural/modules/limits/run.sh
+[swerefactor]   [limits] 69/69 passed in 0.7s (exit 0)
+[swerefactor]   [roundtrip] bash /tests/behavioural/modules/roundtrip/run.sh
+[swerefactor]   [roundtrip] 38/38 passed in 0.5s (exit 0)
+[swerefactor]   [typed-values] bash /tests/behavioural/modules/typed-values/run.sh
+[swerefactor]   [typed-values] 1016/1016 passed in 0.6s (exit 0)
+[swerefactor]   [typed-marshal] bash /tests/behavioural/modules/typed-marshal/run.sh
+[swerefactor]   [typed-marshal] 1016/1016 passed in 0.5s (exit 0)
+[swerefactor]   [composed-documents] bash /tests/behavioural/modules/composed-documents/run.sh
+[swerefactor]   [composed-documents] 2484/2484 passed in 0.8s (exit 0)
+[swerefactor]   [unseen-inputs] bash /tests/behavioural/modules/unseen-inputs/run.sh
+[swerefactor]   [unseen-inputs] 2000/2000 passed in 1.1s (exit 0)
+[swerefactor]   [real-world-files] bash /tests/behavioural/modules/real-world-files/run.sh
+[swerefactor]   [real-world-files] 96/96 passed in 0.8s (exit 0)
+[swerefactor]   [protocol] bash /tests/behavioural/modules/protocol/run.sh
+[swerefactor]   [protocol] 18/18 passed in 0.5s (exit 0)
+[swerefactor]   [provenance] bash /tests/behavioural/modules/provenance/run.sh
+[swerefactor]   [provenance] 4/4 passed in 0.8s (exit 0)
+[swerefactor]   build                ok       rate 1.0000  7/7 check(s) passed, 7/7 scored  (module weight 28)
+[swerefactor]   upstream-tests       ok       rate 1.0000  1884/1884 check(s) passed, 1884/1884 scored  (module weight 200)
+[swerefactor]   plain-scalars        ok       rate 1.0000  672/672 check(s) passed, 672/672 scored  (module weight 110)
+[swerefactor]   block-scalars        ok       rate 1.0000  518/518 check(s) passed, 518/518 scored  (module weight 95)
+[swerefactor]   quoted-scalars       ok       rate 1.0000  190/190 check(s) passed, 190/190 scored  (module weight 75)
+[swerefactor]   block-collections    ok       rate 1.0000  178/178 check(s) passed, 178/178 scored  (module weight 55)
+[swerefactor]   flow-collections     ok       rate 1.0000  306/306 check(s) passed, 306/306 scored  (module weight 60)
+[swerefactor]   tags                 ok       rate 1.0000  601/601 check(s) passed, 601/601 scored  (module weight 85)
+[swerefactor]   anchors-aliases      ok       rate 1.0000  117/117 check(s) passed, 117/117 scored  (module weight 55)
+[swerefactor]   comments             ok       rate 1.0000  102/102 check(s) passed, 102/102 scored  (module weight 70)
+[swerefactor]   document-stream      ok       rate 1.0000  129/129 check(s) passed, 129/129 scored  (module weight 50)
+[swerefactor]   indentation          ok       rate 1.0000  168/168 check(s) passed, 168/168 scored  (module weight 45)
+[swerefactor]   unicode              ok       rate 1.0000  416/416 check(s) passed, 416/416 scored  (module weight 50)
+[swerefactor]   whitespace           ok       rate 1.0000  102/102 check(s) passed, 102/102 scored  (module weight 40)
+[swerefactor]   errors               ok       rate 1.0000  196/196 check(s) passed, 196/196 scored  (module weight 70)
+[swerefactor]   limits               ok       rate 1.0000  69/69 check(s) passed, 69/69 scored  (module weight 35)
+[swerefactor]   roundtrip            ok       rate 1.0000  38/38 check(s) passed, 38/38 scored  (module weight 40)
+[swerefactor]   typed-values         ok       rate 1.0000  1016/1016 check(s) passed, 1016/1016 scored  (module weight 120)
+[swerefactor]   typed-marshal        ok       rate 1.0000  1016/1016 check(s) passed, 1016/1016 scored  (module weight 120)
+[swerefactor]   composed-documents   ok       rate 1.0000  2484/2484 check(s) passed, 2484/2484 scored  (module weight 150)
+[swerefactor]   unseen-inputs        ok       rate 1.0000  2000/2000 check(s) passed, 2000/2000 scored  (module weight 220)
+[swerefactor]   real-world-files     ok       rate 1.0000  96/96 check(s) passed, 96/96 scored  (module weight 90)
+[swerefactor]   protocol             ok       rate 1.0000  18/18 check(s) passed, 18/18 scored  (module weight 35)
+[swerefactor]   provenance           ok       rate 1.0000  4/4 check(s) passed, 4/4 scored  (module weight 30)
+[swerefactor] wrote /logs/verifier/behavioural.json

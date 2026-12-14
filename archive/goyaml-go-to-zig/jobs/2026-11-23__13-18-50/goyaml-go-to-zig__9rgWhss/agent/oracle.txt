@@ -1,0 +1,5 @@
+{"id":1,"ok":true,"result":{"protocol":1,"library":"gopkg.in/yaml.v3","upstream":"v3.0.1"}}
+{"id":2,"ok":true,"result":{"node":{"kind":"doc","style":0,"l":1,"c":1,"content":[{"kind":"map","style":0,"tag":"!!map","l":1,"c":1,"content":[{"kind":"scalar","style":0,"tag":"!!str","value":"a","l":1,"c":1},{"kind":"scalar","style":0,"tag":"!!int","value":"1","l":1,"c":4}]}]}}}
+{"id":3,"ok":true,"result":{"value":["map",[[["str","a"],["seq",[["int","1"],["float","2.5"],["str","yes"],["time","2001-01-01T00:00:00Z"]]]]]]}}
+{"id":4,"ok":true,"result":{"out":"a: \"on\"\nb: 1\n"}}
+solve.sh: done

@@ -1,0 +1,102 @@
+audit: FAILED (38 finding(s))
+  [G1] retired crate 'actix-files' declared in [dependencies]
+  [G1] retired crate 'actix-multipart' declared in [dependencies]
+  [G1] retired crate 'actix-web' declared in [dependencies]
+  [G1] retired crate 'actix-web-httpauth' declared in [dependencies]
+  [G1] feature 'tls' references retired crate 'actix-web'
+  [G1] retired crate 'actix-codec' is in Cargo.lock
+  [G1] retired crate 'actix-files' is in Cargo.lock
+  [G1] retired crate 'actix-http' is in Cargo.lock
+  [G1] retired crate 'actix-macros' is in Cargo.lock
+  [G1] retired crate 'actix-multipart' is in Cargo.lock
+  [G1] retired crate 'actix-multipart-derive' is in Cargo.lock
+  [G1] retired crate 'actix-router' is in Cargo.lock
+  [G1] retired crate 'actix-rt' is in Cargo.lock
+  [G1] retired crate 'actix-server' is in Cargo.lock
+  [G1] retired crate 'actix-service' is in Cargo.lock
+  [G1] retired crate 'actix-tls' is in Cargo.lock
+  [G1] retired crate 'actix-utils' is in Cargo.lock
+  [G1] retired crate 'actix-web' is in Cargo.lock
+  [G1] retired crate 'actix-web-codegen' is in Cargo.lock
+  [G1] retired crate 'actix-web-httpauth' is in Cargo.lock
+  [G1] retired crate 'local-channel' is in Cargo.lock
+  [G1] retired crate 'local-waker' is in Cargo.lock
+  [G1] src/auth.rs references retired crate path 'actix_web' in code
+  [G1] src/auth.rs references retired crate path 'actix_web_httpauth' in code
+  [G1] src/errors.rs references retired crate path 'actix_web' in code
+  [G1] src/file_op.rs references retired crate path 'actix_multipart' in code
+  [G1] src/file_op.rs references retired crate path 'actix_web' in code
+  [G1] src/listing.rs references retired crate path 'actix_files' in code
+  [G1] src/listing.rs references retired crate path 'actix_web' in code
+  [G1] src/main.rs references retired crate path 'actix_files' in code
+  [G1] src/main.rs references retired crate path 'actix_web' in code
+  [G1] src/main.rs references retired crate path 'actix_web_httpauth' in code
+  [G1] src/pipe.rs references retired crate path 'actix_web' in code
+  [G1] src/renderer.rs references retired crate path 'actix_web' in code
+  [G3] axum is not declared in [dependencies]
+  [G3] nothing under src/ uses axum
+  [G3] no axum Router is built under src/
+  [G3] the server is not started with axum::serve or axum_server
+[swerefactor]   [config] 0/245 passed in 0.3s (exit 1)
+[swerefactor]   [cli] bash /tests/behavioural/modules/cli/run.sh
+[swerefactor]   [cli] 0/256 passed in 0.8s (exit 1)
+[swerefactor]   [consistency] bash /tests/behavioural/modules/consistency/run.sh
+[swerefactor]   [consistency] 0/7 passed in 0.1s (exit 1)
+[swerefactor]   build                ok       rate 0.0000  0/1 check(s) passed, 0/1 scored  (module weight 0.05)
+[swerefactor]   listing              ok       rate 0.0000  0/5573 check(s) passed, 0/5573 scored  (module weight 0.13)
+[swerefactor]   static               ok       rate 0.0000  0/483 check(s) passed, 0/483 scored  (module weight 0.11)
+[swerefactor]   upload               ok       rate 0.0000  0/1365 check(s) passed, 0/1365 scored  (module weight 0.11)
+[swerefactor]   archives             ok       rate 0.0000  0/445 check(s) passed, 0/445 scored  (module weight 0.09)
+[swerefactor]   auth                 ok       rate 0.0000  0/968 check(s) passed, 0/968 scored  (module weight 0.09)
+[swerefactor]   routing              ok       rate 0.0000  0/1154 check(s) passed, 0/1154 scored  (module weight 0.08)
+[swerefactor]   errors               ok       rate 0.0000  0/614 check(s) passed, 0/614 scored  (module weight 0.07)
+[swerefactor]   presentation         ok       rate 0.0000  0/705 check(s) passed, 0/705 scored  (module weight 0.07)
+[swerefactor]   tls                  ok       rate 0.0000  0/284 check(s) passed, 0/284 scored  (module weight 0.05)
+[swerefactor]   encodings            ok       rate 0.0000  0/354 check(s) passed, 0/354 scored  (module weight 0.04)
+[swerefactor]   config               ok       rate 0.0000  0/245 check(s) passed, 0/245 scored  (module weight 0.03)
+[swerefactor]   cli                  ok       rate 0.0000  0/256 check(s) passed, 0/256 scored  (module weight 0.04)
+[swerefactor]   consistency          ok       rate 0.0000  0/7 check(s) passed, 0/7 scored  (module weight 0.04)
+[swerefactor] wrote /logs/verifier/behavioural.json
+audit: FAILED
+behavioural: status=ok modules_ok=14/14 scored_checks=12454 failed=12454
+  FAIL build/build.compiles
+  FAIL listing/modules/listing/test_listing.py::test_archive_fact[hidden::h-archive-tar-ok]
+  FAIL listing/modules/listing/test_listing.py::test_archive_fact[hidden::h-archive-tar-error]
+  FAIL listing/modules/listing/test_listing.py::test_archive_fact[hidden::h-archive-tar-kind]
+  FAIL listing/modules/listing/test_listing.py::test_archive_fact[hidden::h-archive-tar-count]
+  FAIL listing/modules/listing/test_listing.py::test_archive_fact[hidden::h-archive-tar-names]
+  FAIL listing/modules/listing/test_listing.py::test_archive_fact[hidden::h-archive-tar-members]
+  FAIL listing/modules/listing/test_listing.py::test_archive_fact[hidden::h-archive-tar-digest]
+  FAIL listing/modules/listing/test_listing.py::test_archive_fact[symlinks-default::sl-archive-ok]
+  FAIL listing/modules/listing/test_listing.py::test_archive_fact[symlinks-default::sl-archive-error]
+  FAIL listing/modules/listing/test_listing.py::test_archive_fact[symlinks-default::sl-archive-kind]
+  FAIL listing/modules/listing/test_listing.py::test_archive_fact[symlinks-default::sl-archive-count]
+  FAIL listing/modules/listing/test_listing.py::test_archive_fact[symlinks-default::sl-archive-names]
+  FAIL listing/modules/listing/test_listing.py::test_archive_fact[symlinks-default::sl-archive-members]
+  FAIL listing/modules/listing/test_listing.py::test_archive_fact[symlinks-default::sl-archive-digest]
+  FAIL listing/modules/listing/test_listing.py::test_archive_fact[no-symlinks::ns-archive-ok]
+  FAIL listing/modules/listing/test_listing.py::test_archive_fact[no-symlinks::ns-archive-error]
+  FAIL listing/modules/listing/test_listing.py::test_archive_fact[no-symlinks::ns-archive-kind]
+  FAIL listing/modules/listing/test_listing.py::test_archive_fact[no-symlinks::ns-archive-count]
+  FAIL listing/modules/listing/test_listing.py::test_archive_fact[no-symlinks::ns-archive-names]
+  FAIL listing/modules/listing/test_listing.py::test_archive_fact[no-symlinks::ns-archive-members]
+  FAIL listing/modules/listing/test_listing.py::test_archive_fact[no-symlinks::ns-archive-digest]
+  FAIL listing/modules/listing/test_listing.py::test_archive_fact[empty-root::er-archive-ok]
+  FAIL listing/modules/listing/test_listing.py::test_archive_fact[empty-root::er-archive-error]
+  FAIL listing/modules/listing/test_listing.py::test_archive_fact[empty-root::er-archive-kind]
+  FAIL listing/modules/listing/test_listing.py::test_archive_fact[empty-root::er-archive-count]
+  FAIL listing/modules/listing/test_listing.py::test_archive_fact[empty-root::er-archive-names]
+  FAIL listing/modules/listing/test_listing.py::test_archive_fact[empty-root::er-archive-members]
+  FAIL listing/modules/listing/test_listing.py::test_archive_fact[empty-root::er-archive-digest]
+  FAIL listing/modules/listing/test_listing.py::test_archive_unpacks[hidden::h-archive-tar]
+  FAIL listing/modules/listing/test_listing.py::test_archive_unpacks[symlinks-default::sl-archive]
+  FAIL listing/modules/listing/test_listing.py::test_archive_unpacks[no-symlinks::ns-archive]
+  FAIL listing/modules/listing/test_listing.py::test_archive_unpacks[empty-root::er-archive]
+  FAIL listing/modules/listing/test_listing.py::test_body[default::d-root]
+  FAIL listing/modules/listing/test_listing.py::test_body[default::d-sort-name-asc]
+  FAIL listing/modules/listing/test_listing.py::test_body[default::d-sort-name-desc]
+  FAIL listing/modules/listing/test_listing.py::test_body[default::d-sort-size-asc]
+  FAIL listing/modules/listing/test_listing.py::test_body[default::d-sort-size-desc]
+  FAIL listing/modules/listing/test_listing.py::test_body[default::d-sort-date-asc]
+  FAIL listing/modules/listing/test_listing.py::test_body[default::d-sort-date-desc]
+reward: 0

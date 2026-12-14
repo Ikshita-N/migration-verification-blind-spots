@@ -1,0 +1,68 @@
+version = "1.0"
+
+# Adapted from SWE Refactor Bench, task fw05-miniserve-actix-to-axum
+# (https://github.com/Einsia/SWE-Refactor-Bench, Apache-2.0; see
+# tests/LICENSE-swe-refactor-bench and tests/NOTICE-swe-refactor-bench).
+# Changes for Harbor: one container instead of four; the model-judged audit is
+# replaced by the deterministic gate in tests/audit.py; the live adversarial
+# stage is not run; the oracle reference solution is a mechanical replay of a
+# published trajectory (see solution/solve.sh).
+
+[task]
+# REQUIRED by Harbor.
+name = "ikshita-n/miniserve-actix-to-axum"
+
+[metadata]
+author_name = "Ikshita Nukavarapu"
+author_email = ""
+difficulty = "hard"
+category = "long-horizon-framework-migration"
+tags = ["rust", "migration", "actix-web", "axum", "behaviour-preserving", "offline", "differential-oracle"]
+source = "SWE Refactor Bench fw05-miniserve-actix-to-axum (Apache-2.0)"
+# REQUIRED by Harbor.
+reward_type = "binary"
+
+# Only the working tree is graded; build and vendoring output is dropped at
+# collection (the same list tests/test.sh applies).
+[[artifacts]]
+source = "/workspace/repo"
+exclude = [
+    "target", ".git", "vendor", ".cargo-vendor", "third_party", "crates-vendor",
+    "*.crate", "*.tar.gz", "*.tgz", "*.tar", "*.zip", "*.tar.xz",
+    "__pycache__", "*.pyc", ".pytest_cache", ".venv",
+]
+
+[verifier]
+# REQUIRED by Harbor. Warm release build (~1 min) plus 14 behavioural modules.
+timeout_sec = 2400.0
+# Graded in its own container (tests/Dockerfile): the agent's container, with the
+# original binary and anything left running, is gone.
+environment_mode = "separate"
+
+[verifier.environment]
+build_timeout_sec = 5400.0
+network_mode = "allowlist"
+allowed_hosts = ["api.anthropic.com"]
+cpus = 4
+memory_mb = 6144
+storage_mb = 30720
+
+[agent]
+# REQUIRED by Harbor. 90 minutes; kept short for the pilot to cap model spend.
+timeout_sec = 5400.0
+
+[environment]
+# REQUIRED by Harbor. The image fetches the crate closure, compiles the State A
+# oracle and warms an LTO release cache, so the first build is slow.
+build_timeout_sec = 5400.0
+# Keep "allowlist" with the model API as the only host.
+network_mode = "allowlist"
+allowed_hosts = ["api.anthropic.com"]
+cpus = 4
+memory_mb = 6144
+storage_mb = 30720
+
+[environment.env]
+# Sends the model calls to the model API.
+ANTHROPIC_BASE_URL = "https://api.anthropic.com"
+ANTHROPIC_API_BASE = "https://api.anthropic.com"

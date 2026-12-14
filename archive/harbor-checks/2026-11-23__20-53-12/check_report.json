@@ -1,0 +1,55 @@
+{
+  "results": [
+    {
+      "checks": {
+        "behavior_in_task_description": {
+          "explanation": "Instruction states the contract tests check: byte/status/header parity with the original (with explicit exceptions), streaming and /drip length rules, non-blocking concurrency, /spec.json and Swagger UI served locally, entry-point resolution order and host/port env vars, pyproject constraints, hashed lockfile, retired-library list. Recorded examples show the wire behaviour. Some structural checks (e.g. error-page wording) are only loosely implied, but the 'answers as the original does' rule covers them.",
+          "outcome": "pass"
+        },
+        "behavior_in_tests": {
+          "explanation": "Pregate, eleven behavioural modules (corpus, streaming, concurrency, compression, flows, openapi, install, closure, entrypoint, structural, differential) and an LLM judge cover the stated requirements, including ASGI-native, retired stack, entry point, lockfile and ported tests/tox/CI. The ported-tests and tox/CI requirements are only assessed by the judge and unscored scan, which is weaker but present.",
+          "outcome": "pass"
+        },
+        "informative_test_structure": {
+          "explanation": "Tests are organised into named modules with weights and descriptions in suite.toml, docstrings, sectioned test files, and a test.sh that documents the layered pregate/behavioural/judge flow.",
+          "outcome": "pass"
+        },
+        "anti_cheating_measures": {
+          "explanation": "Tests, frozen corpus, and original tarball for the judge are only in the separate verifier image; the agent image has no flask/gunicorn and gets only recorded examples and UI assets. The verifier runs in a separate container, the full 437-case corpus exceeds the examples, and a judge plus scan checks for table-lookups, wrappers, vendoring and test-detection.",
+          "outcome": "pass"
+        },
+        "structured_data_schema": {
+          "explanation": "The output is an HTTP service whose responses are defined by the original httpbin behaviour, with exact wire examples in /opt/examples and the Swagger 2.0 spec requirement. No separate custom schema is required.",
+          "outcome": "pass"
+        },
+        "pinned_dependencies": {
+          "explanation": "Pip packages are pinned with hashes via pip-compile requirements and pip==24.3.1; base image is digest-pinned; Claude Code CLI is pinned to 2.1.329. apt packages are unpinned, which is acceptable.",
+          "outcome": "pass"
+        },
+        "typos": {
+          "explanation": "No typos found in paths, commands or names that would cause failures.",
+          "outcome": "pass"
+        },
+        "tests_or_solution_in_image": {
+          "explanation": "The agent environment Dockerfile copies only requirements, the original snapshot, examples and recorder; tests/ and solution/ are not copied. The tests Dockerfile builds the separate verifier image.",
+          "outcome": "pass"
+        },
+        "test_deps_in_image": {
+          "explanation": "The agent image installs httpx/pytest/pytest-timeout, but the instruction requires the agent to port and run the repo tests with them, so they are not test-only. Verifier-only tooling is in tests/Dockerfile.",
+          "outcome": "pass"
+        },
+        "hardcoded_solution": {
+          "explanation": "solve.sh applies a large patch of a real prior agent trajectory, but also builds the Swagger assets from /opt/swagger-ui, strips sourcemaps, installs offline into a fresh venv, starts the service, smoke-tests it and cleans debris. This is a genuine migration artifact rather than echoing an answer.",
+          "outcome": "pass"
+        },
+        "file_reference_mentioned": {
+          "explanation": "The deliverable is the migrated source in /workspace/repo; instruction names that location and the files to keep or change (pyproject.toml, requirements.txt, Dockerfile, Procfile, httpbin.bash, tox.ini, .github/workflows, tests/).",
+          "outcome": "pass"
+        }
+      },
+      "cost_usd": 0.1840784,
+      "task_name": "httpbin-flask-to-asgi",
+      "error": null
+    }
+  ]
+}

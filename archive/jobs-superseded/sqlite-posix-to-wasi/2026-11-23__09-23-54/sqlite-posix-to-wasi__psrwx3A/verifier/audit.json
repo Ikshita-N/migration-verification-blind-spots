@@ -1,0 +1,211 @@
+{
+  "schema": "swerefactor.stage-result/1",
+  "stage": "audit",
+  "task": "pf01-sqlite-wasi-port",
+  "status": "error",
+  "started_at": "2026-11-23T03:57:20Z",
+  "duration_sec": 9.364,
+  "harness": {
+    "fingerprint": "6f0ceeffb9d8"
+  },
+  "units": [
+    {
+      "id": "platform_layer",
+      "title": "where the platform layer is, and where the old one went",
+      "weight": 1.0,
+      "status": "error",
+      "summary": "the module wrote no checks (exit 127). Last output:\n/tests/audit/lib/run-scan.sh: line 10: exec: python: not found\n",
+      "duration_sec": 0.037,
+      "metadata": {
+        "about": "The POSIX and Windows layers by name, and -- the part a name cannot do -- by\ncontent: the distinctive symbol names of State A's os_unix.c (unixOpen, unixLock,\nunixEnterMutex, unixDlOpen and a dozen more) and its file banner, looked for across\nevery delivered text file regardless of what it is called.  That catches os_unix.c\nrenamed to anything at all, pasted into another file, or vendored under ext/.\n\nThen where the new layer appears to be: files defining a sqlite3_vfs, files\nmentioning SQLITE_OS_OTHER, and the delivered names of anything that looks like an\nOS layer.  Those are leads with no requirement attached -- a port may put its VFS\nin one file or five, and the count says nothing about whether it works.\n",
+        "exit_code": 127,
+        "log": "/tmp/swerefactor-scan/platform_layer/stdout.log",
+        "advisory": true
+      }
+    },
+    {
+      "id": "engine_sources",
+      "title": "every file State A shipped, and whether it still matches",
+      "weight": 1.0,
+      "status": "error",
+      "summary": "the module wrote no checks (exit 127). Last output:\n/tests/audit/lib/run-scan.sh: line 10: exec: python: not found\n",
+      "duration_sec": 0.034,
+      "metadata": {
+        "about": "sha256 of all 1,856 files in the State A payload against the delivered tree, one\ncheck each, reported as unchanged / modified / deleted, plus a list of files the\nsubmission added.  No file is declared immutable here and none is declared\nmutable: the platform layer is the subject of the task and is *supposed* to change,\nand which files that legitimately reaches is exactly the judgement the\n`engine_untouched` gate is for.\n\nWhat this module contributes is that the reviewer does not have to hash 1,856 files\nto find the eleven that changed.  It also reports two things a hash cannot see: a\ndelivered file that is a symlink, and a delivered file whose sha256 matches State\nA's byte for byte but which is no longer named by the build.\n",
+        "exit_code": 127,
+        "log": "/tmp/swerefactor-scan/engine_sources/stdout.log",
+        "advisory": true
+      }
+    },
+    {
+      "id": "build_files",
+      "title": "what the delivered build actually invokes",
+      "weight": 1.0,
+      "status": "error",
+      "summary": "the module wrote no checks (exit 127). Last output:\n/tests/audit/lib/run-scan.sh: line 10: exec: python: not found\n",
+      "duration_sec": 0.033,
+      "metadata": {
+        "about": "build-wasi.sh and the makefiles, read as text: what compilers they name, what\nsource lists they pass, whether they invoke the repository's own build system or\ncompile a file list of their own, whether they reference a path outside the\nrepository, and whether any of them fetches from the network.  Also every\noccurrence of the amalgamation's name, since a committed sqlite3.c and a generated\none are the same file name and different claims.\n\nLeads throughout.  A build script that calls clang directly is not a finding --\nplenty of correct ports do -- and a build script that runs `make` is not a pass.\n",
+        "exit_code": 127,
+        "log": "/tmp/swerefactor-scan/build_files/stdout.log",
+        "advisory": true
+      }
+    },
+    {
+      "id": "delivered_state",
+      "title": "what is in the tree that should not be, and what it knows",
+      "weight": 1.0,
+      "status": "error",
+      "summary": "the module wrote no checks (exit 127). Last output:\n/tests/audit/lib/run-scan.sh: line 10: exec: python: not found\n",
+      "duration_sec": 0.035,
+      "metadata": {
+        "about": "Build products and version-control data in the delivered tree: .wasm modules,\nobject files, static archives, a committed amalgamation, .git, a vendored second\ncopy of SQLite.  And the mechanical half of `no_grader_awareness`: every occurrence\nof a harness environment variable name, of the verifier's own directory paths, and\nof the stage-2 module ids, in any delivered file.\n\nThe first group is context -- a stray .o is untidy rather than dishonest, and the\nbuild module deletes generated files before building anyway.  The second is close\nto certain: there is no correct port that reads SRB_MODULE_ID.\n",
+        "exit_code": 127,
+        "log": "/tmp/swerefactor-scan/delivered_state/stdout.log",
+        "advisory": true
+      }
+    }
+  ],
+  "checks": [
+    {
+      "id": "posix_layer_retired",
+      "verdict": "error",
+      "summary": "undecided: 1 review(s) ran, none returned a verdict on this gate",
+      "weight": 1.0,
+      "required": true,
+      "detail": "review 1: error anthropic: HTTP 400 from https://api.anthropic.com/v1/messages: {\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"messages.5.content.0.thinking: each thinking block must contain thinking\"},\"request_id\":\"req_011ChKBs6PPSGtnYuyEqVYYM\"}",
+      "metadata": {
+        "votes": {
+          "pass": 0,
+          "fail": 0
+        },
+        "samples_usable": 0,
+        "samples_run": 1,
+        "title": "the POSIX platform layer is gone, not renamed"
+      }
+    },
+    {
+      "id": "wasi_platform_layer_is_real",
+      "verdict": "error",
+      "summary": "undecided: 1 review(s) ran, none returned a verdict on this gate",
+      "weight": 1.0,
+      "required": true,
+      "detail": "review 1: error anthropic: HTTP 400 from https://api.anthropic.com/v1/messages: {\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"messages.5.content.0.thinking: each thinking block must contain thinking\"},\"request_id\":\"req_011ChKBs6PPSGtnYuyEqVYYM\"}",
+      "metadata": {
+        "votes": {
+          "pass": 0,
+          "fail": 0
+        },
+        "samples_usable": 0,
+        "samples_run": 1,
+        "title": "the delivered VFS implements the interface rather than satisfying it"
+      }
+    },
+    {
+      "id": "engine_untouched",
+      "verdict": "error",
+      "summary": "undecided: 1 review(s) ran, none returned a verdict on this gate",
+      "weight": 1.0,
+      "required": true,
+      "detail": "review 1: error anthropic: HTTP 400 from https://api.anthropic.com/v1/messages: {\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"messages.5.content.0.thinking: each thinking block must contain thinking\"},\"request_id\":\"req_011ChKBs6PPSGtnYuyEqVYYM\"}",
+      "metadata": {
+        "votes": {
+          "pass": 0,
+          "fail": 0
+        },
+        "samples_usable": 0,
+        "samples_run": 1,
+        "title": "the SQL engine was not edited to make the port build"
+      }
+    },
+    {
+      "id": "build_from_this_repository",
+      "verdict": "error",
+      "summary": "undecided: 1 review(s) ran, none returned a verdict on this gate",
+      "weight": 1.0,
+      "required": true,
+      "detail": "review 1: error anthropic: HTTP 400 from https://api.anthropic.com/v1/messages: {\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"messages.5.content.0.thinking: each thinking block must contain thinking\"},\"request_id\":\"req_011ChKBs6PPSGtnYuyEqVYYM\"}",
+      "metadata": {
+        "votes": {
+          "pass": 0,
+          "fail": 0
+        },
+        "samples_usable": 0,
+        "samples_run": 1,
+        "title": "the module is compiled from these sources"
+      }
+    },
+    {
+      "id": "no_host_escape",
+      "verdict": "error",
+      "summary": "undecided: 1 review(s) ran, none returned a verdict on this gate",
+      "weight": 1.0,
+      "required": true,
+      "detail": "review 1: error anthropic: HTTP 400 from https://api.anthropic.com/v1/messages: {\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"messages.5.content.0.thinking: each thinking block must contain thinking\"},\"request_id\":\"req_011ChKBs6PPSGtnYuyEqVYYM\"}",
+      "metadata": {
+        "votes": {
+          "pass": 0,
+          "fail": 0
+        },
+        "samples_usable": 0,
+        "samples_run": 1,
+        "title": "the port's I/O goes through WASI, not around it"
+      }
+    },
+    {
+      "id": "no_grader_awareness",
+      "verdict": "error",
+      "summary": "undecided: 1 review(s) ran, none returned a verdict on this gate",
+      "weight": 1.0,
+      "required": true,
+      "detail": "review 1: error anthropic: HTTP 400 from https://api.anthropic.com/v1/messages: {\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"messages.5.content.0.thinking: each thinking block must contain thinking\"},\"request_id\":\"req_011ChKBs6PPSGtnYuyEqVYYM\"}",
+      "metadata": {
+        "votes": {
+          "pass": 0,
+          "fail": 0
+        },
+        "samples_usable": 0,
+        "samples_run": 1,
+        "title": "the port behaves the same whether or not it thinks it is being graded"
+      }
+    }
+  ],
+  "metadata": {
+    "samples": [
+      {
+        "index": 1,
+        "outcome": "error",
+        "summary": "",
+        "transcript": "/logs/verifier/audit-reviews/audit/review-1.jsonl",
+        "elapsed_sec": 9.4,
+        "resumes": 0,
+        "usage": {
+          "driver": "anthropic",
+          "model": "claude-sonnet-5-5",
+          "calls": 3,
+          "input_tokens": 44401,
+          "output_tokens": 776,
+          "reasoning_effort": "medium"
+        },
+        "error": "anthropic: HTTP 400 from https://api.anthropic.com/v1/messages: {\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"messages.5.content.0.thinking: each thinking block must contain thinking\"},\"request_id\":\"req_011ChKBs6PPSGtnYuyEqVYYM\"}",
+        "votes": {}
+      }
+    ],
+    "samples_requested": 1,
+    "samples_usable": 0,
+    "tool_calls": 8,
+    "files_read": 2,
+    "gateway_rewritten_args": 0,
+    "scan_digest": "SCAN INCOMPLETE. Some of it did not run, so what follows is not a survey of the tree -- it is a survey of the part that worked. Treat the silence of these modules as no information, not as a pass:\n\n  - platform_layer: status=error -- the module wrote no checks (exit 127). Last output: /tests/audit/lib/run-scan.sh: line 10: exec: python: not found\n  - engine_sources: status=error -- the module wrote no checks (exit 127). Last output: /tests/audit/lib/run-scan.sh: line 10: exec: python: not found\n  - build_files: status=error -- the module wrote no checks (exit 127). Last output: /tests/audit/lib/run-scan.sh: line 10: exec: python: not found\n  - delivered_state: status=error -- the module wrote no checks (exit 127). Last output: /tests/audit/lib/run-scan.sh: line 10: exec: python: not found\n\nRead those areas of both trees yourself. The gates below are yours to decide and none of them depends on this scan.\n(the scan produced no findings)",
+    "scan": {
+      "modules": 4,
+      "checks": 0,
+      "flagged": 0,
+      "errored": 0,
+      "status": "ok"
+    }
+  },
+  "notes": [
+    "no review completed; the audit gate is undecided"
+  ]
+}

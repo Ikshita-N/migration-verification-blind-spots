@@ -1,0 +1,6 @@
+extended: fail (68/73 checks)
+  FAIL types/tree '/ab+c/i ?? 1': TS2740: Type '{}' is missing the following properties from type 'RegExp': exec, test, source, global, and 14 more.
+  FAIL types/tree '/re/ ?: 2': TS2740: Type '{}' is missing the following properties from type 'RegExp': exec, test, source, global, and 14 more.
+  FAIL types/tree 'function($x)<n:n>{$x+1} ?: 0': TS2741: Property 'validate' is missing in type '{ definition: string; }' but required in type 'LambdaSignature'.
+  FAIL types/tree 'function($x)<n:n>{$x+1} ?? 0': TS2741: Property 'validate' is missing in type '{ definition: string; }' but required in type 'LambdaSignature'.
+  FAIL types/trees: 3617/3621 trees type-check as ExprNode

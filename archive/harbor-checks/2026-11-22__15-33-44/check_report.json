@@ -1,0 +1,55 @@
+{
+  "results": [
+    {
+      "checks": {
+        "behavior_in_task_description": {
+          "explanation": "instruction.md (~876 lines) specifies the migration gate (G1-G5) in the same terms audit.py enforces, and has a long Behavioural contract section (exact-preserve, bug-for-bug, not-in-contract). The oracle is available for the agent to diff against, so unstated details can be measured.",
+          "outcome": "pass"
+        },
+        "behavior_in_tests": {
+          "explanation": "The audit gate covers G1-G5 as described. The 14 behavioural modules (archives, auth, cli, config, encodings, errors, listing, routing, static, tls, upload, etc.) cover the contract areas in the instruction, and every check must pass.",
+          "outcome": "pass"
+        },
+        "informative_test_structure": {
+          "explanation": "Tests are organised into per-feature modules with their own run scripts and a shared harness. audit.py labels each failure with its gate, and test.sh is commented step by step.",
+          "outcome": "pass"
+        },
+        "anti_cheating_measures": {
+          "explanation": "The tests, recordings and solution are not in the image. The oracle binary is deleted before grading and the binary is rebuilt from source. The audit forbids process spawning, HTTP clients, oracle or grader strings, ELF binaries and alternative crate sources. The grader inputs (TLS, auth, tree spec) are restored from /tests, and the behavioural suite uses a tree generated at grading time. The actix crates are removed from the registry.",
+          "outcome": "pass"
+        },
+        "structured_data_schema": {
+          "explanation": "The task produces a code repository, not a structured data format. The HTTP contract is described in prose against the oracle.",
+          "outcome": "not_applicable"
+        },
+        "pinned_dependencies": {
+          "explanation": "The base image is pinned by digest. The crate registry is built against pinned digests. The grader pip requirements are hash-pinned, and pip is pinned to 24.3.1. The target crate versions are pinned with '='.",
+          "outcome": "pass"
+        },
+        "typos": {
+          "explanation": "No typos found in the paths, commands or names I read that would cause failures. I read the instruction, Dockerfile, test.sh, solve.sh, audit.py and the config files. I skimmed the rest.",
+          "outcome": "pass"
+        },
+        "tests_or_solution_in_image": {
+          "explanation": "The Dockerfile copies only the scripts, the repo tarball, the warmup files, the manifest, tls, auth, tree-spec, probe and the grader requirements. It does not copy tests/ or solution/. The recorded responses live only under tests/.",
+          "outcome": "pass"
+        },
+        "test_deps_in_image": {
+          "explanation": "The Dockerfile builds the grader venv at /opt/srb-grader/venv with pytest, Brotli and zstandard, and warms a verifier-only build cache. These are test-only dependencies baked into the agent image instead of being installed in tests/test.sh.",
+          "outcome": "fail"
+        },
+        "hardcoded_solution": {
+          "explanation": "solve.sh copies an overlay of the migrated source onto the repo and builds it. The overlay is a real migration produced by a prior agent run, not an echoed answer. A full migration necessarily requires shipping the code, so this is not a trivial printed answer.",
+          "outcome": "pass"
+        },
+        "file_reference_mentioned": {
+          "explanation": "The deliverable is the repository at /workspace/repo, stated in instruction.md along with the collection rules (section 7). Cargo.lock and the release build are explicitly required, and the build command is given.",
+          "outcome": "pass"
+        }
+      },
+      "cost_usd": 0.1297097,
+      "task_name": "miniserve-actix-to-axum",
+      "error": null
+    }
+  ]
+}

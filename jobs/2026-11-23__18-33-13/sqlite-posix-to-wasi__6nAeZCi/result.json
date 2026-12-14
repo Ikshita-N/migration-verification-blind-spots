@@ -1,0 +1,130 @@
+{
+    "schema_version": 1,
+    "id": "617135fe-83cc-4859-9e50-9ac7e283d168",
+    "task_name": "ikshita-n/sqlite-posix-to-wasi",
+    "trial_name": "sqlite-posix-to-wasi__6nAeZCi",
+    "trial_uri": "file:///Users/ikshita/migration-verification-blind-spots/jobs/2026-11-23__18-33-13/sqlite-posix-to-wasi__6nAeZCi",
+    "task_id": {
+        "path": "samples/sqlite-posix-to-wasi"
+    },
+    "source": null,
+    "task_checksum": "4a9c1a171c4711c6ea2df42de107723f4bfbc98695f4970087629b26e4054bdb",
+    "config": {
+        "schema_version": 1,
+        "task": {
+            "path": "samples/sqlite-posix-to-wasi",
+            "git_url": null,
+            "git_commit_id": null,
+            "name": null,
+            "ref": null,
+            "overwrite": false,
+            "download_dir": null,
+            "source": null
+        },
+        "trial_name": "sqlite-posix-to-wasi__6nAeZCi",
+        "trials_dir": "jobs/2026-11-23__18-33-13",
+        "install_only": false,
+        "timeout_multiplier": 1.0,
+        "agent_timeout_multiplier": null,
+        "verifier_timeout_multiplier": null,
+        "agent_setup_timeout_multiplier": null,
+        "environment_build_timeout_multiplier": null,
+        "agent": {
+            "name": "claude-code",
+            "import_path": null,
+            "model_name": "claude-sonnet-5-5",
+            "base_url": null,
+            "model_api_key_name": null,
+            "model_api_format": null,
+            "skip_model_parsing": false,
+            "n_concurrent": null,
+            "concurrency_group": null,
+            "skills": [],
+            "override_timeout_sec": null,
+            "override_setup_timeout_sec": null,
+            "max_timeout_sec": null,
+            "resume_trajectory": false,
+            "load_trajectory": null,
+            "extra_allowed_hosts": [],
+            "kwargs": {},
+            "mcp_servers": []
+        },
+        "user_agent": null,
+        "environment": {
+            "type": "docker",
+            "import_path": null,
+            "force_build": false,
+            "delete": true,
+            "stream": false,
+            "cpu_enforcement_policy": "auto",
+            "memory_enforcement_policy": "auto",
+            "override_cpus": null,
+            "override_memory_mb": null,
+            "override_storage_mb": null,
+            "override_gpus": null,
+            "override_tpu": null,
+            "mounts": null,
+            "extra_docker_compose": [],
+            "kwargs": {},
+            "extra_allowed_hosts": []
+        },
+        "verifier": {
+            "override_timeout_sec": null,
+            "max_timeout_sec": null,
+            "disable": false
+        },
+        "override_error_policy": {},
+        "artifacts": [],
+        "extra_instruction_paths": [],
+        "extra_instructions": [],
+        "job_id": "b12c9fc8-33c8-448c-8cf4-01ce3018f962",
+        "source_trial": {
+            "action": "regrade",
+            "type": "local",
+            "trial_id": "002ca261-cbcc-40f5-8df3-68fdeb0b51d3",
+            "path": "/Users/ikshita/migration-verification-blind-spots/jobs/2026-11-23__13-47-33/sqlite-posix-to-wasi__v3RssL6"
+        }
+    },
+    "agent_info": {
+        "name": "claude-code",
+        "version": "2.1.329",
+        "model_info": {
+            "name": "claude-sonnet-5-5",
+            "provider": "anthropic"
+        }
+    },
+    "agent_result": {
+        "n_input_tokens": 62201876,
+        "n_cache_tokens": 61736595,
+        "n_output_tokens": 288164,
+        "cost_usd": 10.218297999999999,
+        "model_usage": {
+            "claude-sonnet-5-5": {
+                "n_input_tokens": 62201876,
+                "n_cache_tokens": 61736595,
+                "n_output_tokens": 288164,
+                "cost_usd": 10.218297999999997
+            }
+        },
+        "rollout_details": null,
+        "metadata": null
+    },
+    "verifier_result": {
+        "rewards": {
+            "reward": 0.0
+        }
+    },
+    "verifier_environment_mode": "separate",
+    "exception_info": null,
+    "started_at": "2026-11-23T13:03:14.858238Z",
+    "finished_at": "2026-11-23T13:14:30.143116Z",
+    "environment_setup": null,
+    "agent_setup": null,
+    "agent_execution": null,
+    "verifier": {
+        "started_at": "2026-11-23T13:03:20.013832Z",
+        "finished_at": "2026-11-23T13:14:30.143021Z"
+    },
+    "step_results": null,
+    "reward_valid": true
+}

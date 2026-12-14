@@ -1,0 +1,11 @@
+[swerefactor] audit suite: 3 module(s), repo=/tmp/graded/workspace/repo
+[swerefactor]   [provenance] bash /tests/audit/modules/provenance/run.sh
+[swerefactor]   [provenance] 47/47 passed in 0.3s (exit 0)
+[swerefactor]   [sources] bash /tests/audit/modules/sources/run.sh
+[swerefactor]   [sources] 359/359 passed in 0.4s (exit 0)
+[swerefactor]   [buildsystem] bash /tests/audit/modules/buildsystem/run.sh
+[swerefactor]   [buildsystem] 26/27 passed in 0.3s (exit 1)
+[swerefactor] scan: 433 observation(s), 1 flagged
+[swerefactor] audit: 3 review(s) of build01-libsodium-autotools-to-cmake with claude-sonnet-5-5
+[swerefactor] audit: 6/6 required gate(s) passed
+[swerefactor] wrote /logs/verifier/audit.json

@@ -1,0 +1,40 @@
+{
+    "schema_version": 1,
+    "id": "db5f7b66-9440-4023-b4d1-1dccc3c52cf9",
+    "started_at": "2026-11-23T01:03:40.830132",
+    "updated_at": "2026-11-23T07:24:02.042736",
+    "finished_at": "2026-11-23T07:24:02.042736",
+    "n_total_trials": 1,
+    "stats": {
+        "n_completed_trials": 1,
+        "n_errored_trials": 0,
+        "n_running_trials": 0,
+        "n_pending_trials": 0,
+        "n_cancelled_trials": 0,
+        "n_retries": 0,
+        "evals": {
+            "claude-code__claude-sonnet-5-5__adhoc": {
+                "n_trials": 1,
+                "n_errors": 0,
+                "metrics": [
+                    {
+                        "mean": 0.0
+                    }
+                ],
+                "pass_at_k": {},
+                "reward_stats": {
+                    "reward": {
+                        "0.0": [
+                            "sqlite-posix-to-wasi__h7ziNRn"
+                        ]
+                    }
+                },
+                "exception_stats": {}
+            }
+        },
+        "n_input_tokens": 24492088,
+        "n_cache_tokens": 24173343,
+        "n_output_tokens": 170584,
+        "cost_usd": 4.9199297999999985
+    }
+}

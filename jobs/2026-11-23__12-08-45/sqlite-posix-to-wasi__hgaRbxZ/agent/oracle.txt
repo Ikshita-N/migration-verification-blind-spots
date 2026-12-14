@@ -1,0 +1,67 @@
+build-wasi.sh: host cc     cc
+build-wasi.sh: target cc   /opt/wasi-sdk/bin/clang
+build-wasi.sh: wasi deps   /opt/wasi-deps
+build-wasi.sh: build dir   /workspace/repo/build-wasi
+cc -O0 -o mkkeywordhash  /workspace/repo/tool/mkkeywordhash.c
+cc -O0 -o lemon /workspace/repo/tool/lemon.c
+tclsh /workspace/repo/tool/mkshellc.tcl >shell.c
+cc -O0 -o mksourceid /workspace/repo/tool/mksourceid.c
+make: 'shell.c' is up to date.
+./mkkeywordhash >keywordhash.h
+tclsh /workspace/repo/tool/mksqlite3h.tcl /workspace/repo >sqlite3.h
+cp /workspace/repo/tool/lempar.c .
+cp /workspace/repo/src/parse.y .
+cp /workspace/repo/ext/fts5/fts5parse.y .
+./lemon -s  parse.y
+rm -f fts5parse.h
+./lemon  fts5parse.y
+tclsh /workspace/repo/ext/fts5/tool/mkfts5c.tcl
+Parser statistics:
+  terminal symbols...................   181
+  non-terminal symbols...............   129
+  total symbols......................   310
+  rules..............................   385
+  states.............................   551
+  conflicts..........................     0
+  action table entries...............  1958
+  lookahead table entries............  2139
+  total table size (bytes)........... 11540
+cat parse.h /workspace/repo/src/vdbe.c | \
+	tclsh /workspace/repo/tool/mkopcodeh.tcl >opcodes.h
+tclsh /workspace/repo/tool/mkopcodec.tcl opcodes.h >opcodes.c
+cp /workspace/repo/ext/fts5/fts5.h .
+rm -rf tsrc
+make: 'sqlite3.h' is up to date.
+mkdir tsrc
+cp -f /workspace/repo/src/alter.c /workspace/repo/src/analyze.c /workspace/repo/src/attach.c /workspace/repo/src/auth.c /workspace/repo/src/backup.c /workspace/repo/src/bitvec.c /workspace/repo/src/btmutex.c /workspace/repo/src/btree.c /workspace/repo/src/btree.h /workspace/repo/src/btreeInt.h /workspace/repo/src/build.c /workspace/repo/src/callback.c /workspace/repo/src/complete.c /workspace/repo/src/ctime.c /workspace/repo/src/date.c /workspace/repo/src/dbpage.c /workspace/repo/src/dbstat.c /workspace/repo/src/delete.c /workspace/repo/src/expr.c /workspace/repo/src/fault.c /workspace/repo/src/fkey.c /workspace/repo/src/func.c /workspace/repo/src/global.c /workspace/repo/src/hash.c /workspace/repo/src/hash.h /workspace/repo/src/hwtime.h /workspace/repo/src/insert.c /workspace/repo/src/legacy.c /workspace/repo/src/loadext.c /workspace/repo/src/main.c /workspace/repo/src/malloc.c /workspace/repo/src/mem0.c /workspace/repo/src/mem1.c /workspace/repo/src/mem2.c /workspace/repo/src/mem3.c /workspace/repo/src/mem5.c /workspace/repo/src/memdb.c /workspace/repo/src/memjournal.c /workspace/repo/src/msvc.h /workspace/repo/src/mutex.c /workspace/repo/src/mutex.h /workspace/repo/src/mutex_noop.c /workspace/repo/src/mutex_unix.c /workspace/repo/src/mutex_w32.c /workspace/repo/src/notify.c /workspace/repo/src/os.c /workspace/repo/src/os.h /workspace/repo/src/os_common.h /workspace/repo/src/os_setup.h /workspace/repo/src/os_wasi.c /workspace/repo/src/os_win.h /workspace/repo/src/pager.c /workspace/repo/src/pager.h /workspace/repo/src/parse.y /workspace/repo/src/pcache.c /workspace/repo/src/pcache.h /workspace/repo/src/pcache1.c /workspace/repo/src/pragma.c /workspace/repo/src/pragma.h /workspace/repo/src/prepare.c /workspace/repo/src/printf.c /workspace/repo/src/random.c /workspace/repo/src/resolve.c /workspace/repo/src/rowset.c /workspace/repo/src/select.c /workspace/repo/src/status.c /workspace/repo/src/shell.c.in /workspace/repo/src/sqlite.h.in /workspace/repo/src/sqlite3ext.h /workspace/repo/src/sqliteInt.h /workspace/repo/src/sqliteLimit.h /workspace/repo/src/table.c /workspace/repo/src/tclsqlite.c /workspace/repo/src/threads.c /workspace/repo/src/tokenize.c /workspace/repo/src/treeview.c /workspace/repo/src/trigger.c /workspace/repo/src/utf.c /workspace/repo/src/update.c /workspace/repo/src/upsert.c /workspace/repo/src/util.c /workspace/repo/src/vacuum.c /workspace/repo/src/vdbe.c /workspace/repo/src/vdbe.h /workspace/repo/src/vdbeapi.c /workspace/repo/src/vdbeaux.c /workspace/repo/src/vdbeblob.c /workspace/repo/src/vdbemem.c /workspace/repo/src/vdbesort.c /workspace/repo/src/vdbetrace.c /workspace/repo/src/vdbeInt.h /workspace/repo/src/vtab.c /workspace/repo/src/vxworks.h /workspace/repo/src/wal.c /workspace/repo/src/wal.h /workspace/repo/src/walker.c /workspace/repo/src/where.c /workspace/repo/src/wherecode.c /workspace/repo/src/whereexpr.c /workspace/repo/src/whereInt.h /workspace/repo/src/window.c /workspace/repo/ext/fts1/fts1.c /workspace/repo/ext/fts1/fts1.h /workspace/repo/ext/fts1/fts1_hash.c /workspace/repo/ext/fts1/fts1_hash.h /workspace/repo/ext/fts1/fts1_porter.c /workspace/repo/ext/fts1/fts1_tokenizer.h /workspace/repo/ext/fts1/fts1_tokenizer1.c /workspace/repo/ext/fts2/fts2.c /workspace/repo/ext/fts2/fts2.h /workspace/repo/ext/fts2/fts2_hash.c /workspace/repo/ext/fts2/fts2_hash.h /workspace/repo/ext/fts2/fts2_icu.c /workspace/repo/ext/fts2/fts2_porter.c /workspace/repo/ext/fts2/fts2_tokenizer.h /workspace/repo/ext/fts2/fts2_tokenizer.c /workspace/repo/ext/fts2/fts2_tokenizer1.c /workspace/repo/ext/fts3/fts3.c /workspace/repo/ext/fts3/fts3.h /workspace/repo/ext/fts3/fts3Int.h /workspace/repo/ext/fts3/fts3_aux.c /workspace/repo/ext/fts3/fts3_expr.c /workspace/repo/ext/fts3/fts3_hash.c /workspace/repo/ext/fts3/fts3_hash.h /workspace/repo/ext/fts3/fts3_icu.c /workspace/repo/ext/fts3/fts3_porter.c /workspace/repo/ext/fts3/fts3_snippet.c /workspace/repo/ext/fts3/fts3_tokenizer.h /workspace/repo/ext/fts3/fts3_tokenizer.c /workspace/repo/ext/fts3/fts3_tokenizer1.c /workspace/repo/ext/fts3/fts3_tokenize_vtab.c /workspace/repo/ext/fts3/fts3_unicode.c /workspace/repo/ext/fts3/fts3_unicode2.c /workspace/repo/ext/fts3/fts3_write.c /workspace/repo/ext/icu/sqliteicu.h /workspace/repo/ext/icu/icu.c /workspace/repo/ext/rtree/sqlite3rtree.h /workspace/repo/ext/rtree/rtree.h /workspace/repo/ext/rtree/rtree.c /workspace/repo/ext/rtree/geopoly.c /workspace/repo/ext/session/sqlite3session.c /workspace/repo/ext/session/sqlite3session.h /workspace/repo/ext/userauth/userauth.c /workspace/repo/ext/userauth/sqlite3userauth.h /workspace/repo/ext/rbu/sqlite3rbu.c /workspace/repo/ext/rbu/sqlite3rbu.h /workspace/repo/ext/misc/json1.c /workspace/repo/ext/misc/stmt.c keywordhash.h opcodes.c opcodes.h parse.c parse.h shell.c sqlite3.h tsrc
+rm tsrc/sqlite.h.in tsrc/parse.y
+tclsh /workspace/repo/tool/vdbe-compress.tcl  <tsrc/vdbe.c >vdbe.new
+mv vdbe.new tsrc/vdbe.c
+cp fts5.c fts5.h tsrc
+touch target_source
+tclsh /workspace/repo/tool/mksqlite3c.tcl
+cp tsrc/sqlite3ext.h .
+cp /workspace/repo/ext/session/sqlite3session.h .
+echo '#ifndef USE_SYSTEM_SQLITE' >tclsqlite3.c
+cat sqlite3.c >>tclsqlite3.c
+echo '#endif /* USE_SYSTEM_SQLITE */' >>tclsqlite3.c
+cat /workspace/repo/src/tclsqlite.c >>tclsqlite3.c
+build-wasi.sh: compiling sqlite3.wasm
+build-wasi.sh: wrote /workspace/repo/sqlite3.wasm
+6
+3.31.1
+ M Makefile.in
+ M Makefile.msc
+ M README.md
+ M ext/misc/fileio.c
+ M main.mk
+ D src/os_unix.c
+ D src/os_win.c
+ M src/shell.c.in
+ M src/wal.c
+ M tool/mksqlite3c-noext.tcl
+ M tool/mksqlite3c.tcl
+?? build-wasi.sh
+?? src/os_wasi.c
+?? test/wasi/
+?? tool/wasi-builtins.c

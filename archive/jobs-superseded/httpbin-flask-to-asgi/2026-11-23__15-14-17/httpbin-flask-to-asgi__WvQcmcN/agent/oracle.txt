@@ -1,0 +1,16 @@
+{
+  "args": {
+    "a": [
+      "1",
+      "2"
+    ]
+  },
+  "headers": {
+    "Accept": "*/*",
+    "Host": "127.0.0.1:8199",
+    "User-Agent": "curl/7.88.1"
+  },
+  "origin": "127.0.0.1",
+  "url": "http://127.0.0.1:8199/get?a=1&a=2"
+}
+solve.sh: done

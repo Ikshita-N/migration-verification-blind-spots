@@ -1,0 +1,31 @@
+
+> jsonata@2.2.2 build
+> tsc -p tsconfig.json
+
+{"id":7,"ok":true,"op":"eval","result":{"results":[["d",90.57000000000001]]}}
+library ok
+ D jsonata.d.ts
+ M package.json
+ D src/datetime.js
+ D src/functions.js
+ D src/jsonata.js
+ D src/parser.js
+ D src/probe-fixtures.js
+ D src/probe-wire.js
+ D src/probe.js
+ D src/signature.js
+ D src/utils.js
+ D tools/build.js
+?? .gitignore
+?? src/datetime.ts
+?? src/functions.ts
+?? src/host.ts
+?? src/jsonata.ts
+?? src/parser.ts
+?? src/probe-fixtures.ts
+?? src/probe-wire.ts
+?? src/probe.ts
+?? src/signature.ts
+?? src/types.ts
+?? src/utils.ts
+?? tsconfig.json

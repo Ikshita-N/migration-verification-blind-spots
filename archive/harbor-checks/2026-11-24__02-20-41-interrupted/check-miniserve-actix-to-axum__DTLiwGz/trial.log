@@ -1,0 +1,2 @@
+Uploading environment/ to /app
+Running command: apt-get update && apt-get install -y curl nodejs npm procps

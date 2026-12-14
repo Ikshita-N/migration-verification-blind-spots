@@ -1,0 +1,400 @@
+### GET /image/png 
+    status 200 vs 500
+    header content-type: ['image/png'] vs ['text/html; charset=utf-8']
+    body differs:
+   O=b'\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00d\x00\x00\x00d\x08\x02\x00\x00\x00\xff\x80\x02\x03\x00\x00\x1faIDATx\x9c\xdd}wXS\xd9\xd6\xfeJ#\xa1\x17\xc1 \x02\xa1\x08\xc1J\x19\x11E\x10\x1c\x11\x14\x10\xf8tl(\xea\xd8FGGT\xac\x9f\\\xeb\x8c\x0eV\xd4\xb1\xdca\xe4\n\xb6\x11\x1bEA\x14QA\x94&\x82\xa2B\x00EzoI \x10\x92\xf3\xfbc\x87\x10!\xc4$D\x7fw\xbe\xf7\xe1\xe199gg\xadu\xde\xb3\xf7>{\xaf\xbd\xd6\x0e\x0e\xc30\x00`\xb3\xd9\xc7\x8e\x1dKJJ\xca\xc9\xc9\xe9\xec\xec$\x93\xc9\x14\n\x85\xdc\x03UUU\x1a\x8dfjjjbbbjj\x8a\x0eTTT`\x10\xc00\xac\xbc\xbc\xbc\xb0\xb0\x90\xc1`0\x18\x8c\xf2\xf2r&\x93\xc9b\xb1\x98L&\x93\xc9\xe4\xf3\xf9\xea"000\xb0\xec\x81\x89\x89\t\x81@\x18\x8c\xea\xf6\xf6\xf6\xd2\xd2\xd2\x8f\x1f?~\xfc\xf8\x11\x1d|\xfa\xf4\x89\xcdfw\x8a\x80\xc3\xe1\x90\xc9d;;;77\xb7\xa0\xa0 UUU\x81\xd1\xa9\xa9\xa9&&&2\xe9\xc3\xe3\xf1vvvAAAw\xef\xde'
+   N=b'<!doctype html>\n<html lang=en>\n<title>500 Internal Server Error</title>\n<h1>Internal Server Error</h1>\n<p>The server encountered an internal error and was unable to complete your request. Either the server is overloaded or there is an error in the application.</p>\n'
+### GET /image/jpeg 
+    status 200 vs 500
+    header content-type: ['image/jpeg'] vs ['text/html; charset=utf-8']
+    body differs:
+   O=b'\xff\xd8\xff\xe0\x00\x10JFIF\x00\x01\x01\x02\x00\x1c\x00\x1c\x00\x00\xff\xfe\x005Edited by Paul Sherman for WPClipart, Public Domain\xff\xdb\x00C\x00\x02\x01\x01\x01\x01\x01\x02\x01\x01\x01\x02\x02\x02\x02\x02\x04\x03\x02\x02\x02\x02\x05\x04\x04\x03\x04\x06\x05\x06\x06\x06\x05\x06\x06\x06\x07\t\x08\x06\x07\t\x07\x06\x06\x08\x0b\x08\t\n\n\n\n\n\x06\x08\x0b\x0c\x0b\n\x0c\t\n\n\n\xff\xdb\x00C\x01\x02\x02\x02\x02\x02\x02\x05\x03\x03\x05\n\x07\x06\x07\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\xff\xc0\x00\x11\x08\x00\xb2\x00\xef\x03\x01\x11\x00\x02\x11\x01\x03\x11\x01\xff\xc4\x00\x1e\x00\x00\x01\x05\x01\x01\x01\x01\x01\x00\x00\x00\x00\x00\x00\x00\x00\x06\x03\x04\x05\x07\x08\x02\t\x00\x01\n\xff\xc4\x00M\x10\x00\x01\x03\x03\x01\x07\x02\x03\x05\x05\x06\x02\x07\x06\x07\x00\x04\x01\x03\x05\x02\x06\x11!\x00\x07\x08\x12\x13\x141'
+   N=b'<!doctype html>\n<html lang=en>\n<title>500 Internal Server Error</title>\n<h1>Internal Server Error</h1>\n<p>The server encountered an internal error and was unable to complete your request. Either the server is overloaded or there is an error in the application.</p>\n'
+### GET /image/webp 
+    status 200 vs 500
+    header content-type: ['image/webp'] vs ['text/html; charset=utf-8']
+    body differs:
+   O=b"RIFF@)\x00\x00WEBPVP8X\n\x00\x00\x00\x04\x00\x00\x00\x11\x01\x00n\x01\x00VP8 X%\x00\x00\x92\x9f\x00\x9d\x01*\x12\x01o\x01>1\x16\x89C\x82C\x13\xbc\xc0\x00`\x96\x96\xef\xc7\xcc$\rg\xf4\xffPO\x02\xdc;A8\x8f\xfb\xcf\xe4\xcf\xf8\x0e\x84\x0fT\x0f\xb8\x0e\xd0\x1e`?R\x7f\xc4z\xa4\xfe\xa0{\x80\xfc@\xf7\x00\xfdv\xeb\x00\xf4 \xfd\x8c\xf4\xbe\xfd\x8c\xf8&\xfd\x9f\xf4o\xd5^\xf1_\xf6/\xc9\xffx\xdd\xcd\xfdg\xfb\xbf\xed\x0f\xf6\xbf\xfd>f~m\xfa\xe7\xe4\xd7\xf6\x7f\xfc\x1f\xe8~(3'\xd8\xc6\xa5\xff\x1a\xfa\xe3\xf8/\xed\x9f\xe1\xbf\xdd\xffu\xfd\xc0\xf8s\xfc\xdf\x81\xff'\x7f\x9f\xfc\xbe\xf8\x05\xfcg\xf9?\xf8\x0f\xec\x9f\xb7\x1f\xdd\x7fq\xbe\xa7~\x8b\xfd\x1f\xf6/\xc3?\x18;M\xfe\xd3\xd4\x17\xdd\xaf\xa8\x7f\xab\xff\x1f\xfb\xcb\xfe\x1f\xd2_\xfb\x9fC\xfe\xc5\x7f\xb5\xfc\xae\xfe\xf1\xf6\x03\xfc\xff\xfag\xf9\xdf\xef\xff\xba\x1f\xe2\xff\xfb}}\xff\x0f\xc0\xdf\xf1\xff\xf1\xfff\xfe\x00\xbf\x97\x7fW\xffq\xfe'\xfc\xc7\xfd\x7f\xf4\x9fL\xdf\xc7\xff\xdb\xff\x19\xfe\xa7\xf6\xcf"
+   N=b'<!doctype html>\n<html lang=en>\n<title>500 Internal Server Error</title>\n<h1>Internal Server Error</h1>\n<p>The server encountered an internal error and was unable to complete your request. Either the server is overloaded or there is an error in the application.</p>\n'
+### GET /image/svg 
+    status 200 vs 500
+    header content-type: ['image/svg+xml'] vs ['text/html; charset=utf-8']
+    body differs:
+   O=b'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="100%" height="100%" viewBox="0 0 100 100">\n\n  <title>SVG Logo</title>\n\n  <a xlink:href="http://www.w3.org/Graphics/SVG/" target="_parent"\n     xlink:title="W3C SVG Working Group home page">\n\n    <rect\n        i'
+   N=b'<!doctype html>\n<html lang=en>\n<title>500 Internal Server Error</title>\n<h1>Internal Server Error</h1>\n<p>The server encountered an internal error and was unable to complete your request. Either the server is overloaded or there is an error in the application.</p>\n'
+### GET /cookies/set/x/y z 
+    header content-type: ['text/html'] vs ['text/plain; charset=utf-8']
+    body differs:
+   O=b'<html>\n  <head>\n    <title>Bad Request</title>\n  </head>\n  <body>\n    <h1><p>Bad Request</p></h1>\n    Invalid HTTP Version &#x27;Invalid HTTP Version: &#x27;z HTTP/1.1&#x27;&#x27;\n  </body>\n</html>\n'
+   N=b'Invalid HTTP request received.'
+### GET /status/407 
+    header proxy-authenticate: None vs ['Basic realm="Fake Realm"']
+### GET /status/600 
+    status 600 vs None
+    header access-control-allow-credentials: ['true'] vs None
+    header access-control-allow-origin: ['*'] vs None
+    header content-type: ['text/html; charset=utf-8'] vs None
+### GET /response-headers?Content-Length=5 
+    status 200 vs None
+    header access-control-allow-credentials: ['true'] vs None
+    header access-control-allow-origin: ['*'] vs None
+    header content-type: ['application/json'] vs None
+    body differs:
+   O=b'{\n  "'
+   N=b''
+### GET /stream/3 
+    status 200 vs 500
+    header content-type: ['application/json'] vs ['text/html; charset=utf-8']
+    body differs:
+   O=b'{"url": "http://localhost/stream/3", "args": {}, "headers": {"Host": "localhost", "Connection": "close"}, "origin": "127.0.0.1", "id": 0}\n{"url": "http://localhost/stream/3", "args": {}, "headers": {"Host": "localhost", "Connection": "close"}, "origin": "127.0.0.1", "id": 1}\n{"url": "http://localhos'
+   N=b'<!doctype html>\n<html lang=en>\n<title>500 Internal Server Error</title>\n<h1>Internal Server Error</h1>\n<p>The server encountered an internal error and was unable to complete your request. Either the server is overloaded or there is an error in the application.</p>\n'
+### GET /stream/0 
+    status 200 vs 500
+    header content-type: ['application/json'] vs ['text/html; charset=utf-8']
+    body differs:
+   O=b''
+   N=b'<!doctype html>\n<html lang=en>\n<title>500 Internal Server Error</title>\n<h1>Internal Server Error</h1>\n<p>The server encountered an internal error and was unable to complete your request. Either the server is overloaded or there is an error in the application.</p>\n'
+### GET /stream/200 
+    status 200 vs 500
+    header content-type: ['application/json'] vs ['text/html; charset=utf-8']
+    body differs:
+   O=b'{"url": "http://localhost/stream/200", "args": {}, "headers": {"Host": "localhost", "Connection": "close"}, "origin": "127.0.0.1", "id": 0}\n{"url": "http://localhost/stream/200", "args": {}, "headers": {"Host": "localhost", "Connection": "close"}, "origin": "127.0.0.1", "id": 1}\n{"url": "http://loca'
+   N=b'<!doctype html>\n<html lang=en>\n<title>500 Internal Server Error</title>\n<h1>Internal Server Error</h1>\n<p>The server encountered an internal error and was unable to complete your request. Either the server is overloaded or there is an error in the application.</p>\n'
+### GET /stream-bytes/50?seed=3&chunk_size=7 
+    status 200 vs 500
+    header content-type: ['application/octet-stream'] vs ['text/html; charset=utf-8']
+    body differs:
+   O=b'yB\xbd\xf2!\x06\xf0\x84wb\xf0\xf3\xcbMvM\xc7\x07 Q\x15\x9a\x0f\x89\xf2\xc6\xda\xca\xe3D\xbb1\x12E\xfdo\x84\xdf\x9a\xd7\xc5\xb3\xd0v\xac\x0e\x8fS\xa75'
+   N=b'<!doctype html>\n<html lang=en>\n<title>500 Internal Server Error</title>\n<h1>Internal Server Error</h1>\n<p>The server encountered an internal error and was unable to complete your request. Either the server is overloaded or there is an error in the application.</p>\n'
+### GET /stream-bytes/10?seed=5 
+    status 200 vs 500
+    header content-type: ['application/octet-stream'] vs ['text/html; charset=utf-8']
+    body differs:
+   O=b'\x82\xb7\x0e\xee\x7f\x1aP9\xbe\xf0'
+   N=b'<!doctype html>\n<html lang=en>\n<title>500 Internal Server Error</title>\n<h1>Internal Server Error</h1>\n<p>The server encountered an internal error and was unable to complete your request. Either the server is overloaded or there is an error in the application.</p>\n'
+### GET /range/10 
+    status 200 vs 500
+    header accept-ranges: ['bytes'] vs None
+    header content-range: ['bytes 0-9/10'] vs None
+    header content-type: ['application/octet-stream'] vs ['text/html; charset=utf-8']
+    header etag: ['range10'] vs None
+    body differs:
+   O=b'abcdefghij'
+   N=b'<!doctype html>\n<html lang=en>\n<title>500 Internal Server Error</title>\n<h1>Internal Server Error</h1>\n<p>The server encountered an internal error and was unable to complete your request. Either the server is overloaded or there is an error in the application.</p>\n'
+### GET /range/0 
+    status 404 vs 500
+    header accept-ranges: ['bytes'] vs None
+    header content-type: ['text/plain; charset=utf-8'] vs ['text/html; charset=utf-8']
+    header etag: ['range0'] vs None
+    body differs:
+   O=b'number of bytes must be in the range (0, 102400]'
+   N=b'<!doctype html>\n<html lang=en>\n<title>500 Internal Server Error</title>\n<h1>Internal Server Error</h1>\n<p>The server encountered an internal error and was unable to complete your request. Either the server is overloaded or there is an error in the application.</p>\n'
+### GET /range/200000 
+    status 404 vs 500
+    header accept-ranges: ['bytes'] vs None
+    header content-type: ['text/plain; charset=utf-8'] vs ['text/html; charset=utf-8']
+    header etag: ['range200000'] vs None
+    body differs:
+   O=b'number of bytes must be in the range (0, 102400]'
+   N=b'<!doctype html>\n<html lang=en>\n<title>500 Internal Server Error</title>\n<h1>Internal Server Error</h1>\n<p>The server encountered an internal error and was unable to complete your request. Either the server is overloaded or there is an error in the application.</p>\n'
+### GET /range/26?chunk_size=5 
+    status 200 vs 500
+    header accept-ranges: ['bytes'] vs None
+    header content-range: ['bytes 0-25/26'] vs None
+    header content-type: ['application/octet-stream'] vs ['text/html; charset=utf-8']
+    header etag: ['range26'] vs None
+    body differs:
+   O=b'abcdefghijklmnopqrstuvwxyz'
+   N=b'<!doctype html>\n<html lang=en>\n<title>500 Internal Server Error</title>\n<h1>Internal Server Error</h1>\n<p>The server encountered an internal error and was unable to complete your request. Either the server is overloaded or there is an error in the application.</p>\n'
+### GET /drip?numbytes=3&duration=0&delay=0 
+    status 200 vs 500
+    header content-type: ['application/octet-stream'] vs ['text/html; charset=utf-8']
+    body differs:
+   O=b'***'
+   N=b'<!doctype html>\n<html lang=en>\n<title>500 Internal Server Error</title>\n<h1>Internal Server Error</h1>\n<p>The server encountered an internal error and was unable to complete your request. Either the server is overloaded or there is an error in the application.</p>\n'
+### GET /drip?numbytes=2&duration=0&code=201 
+    status 201 vs 500
+    header content-type: ['application/octet-stream'] vs ['text/html; charset=utf-8']
+    body differs:
+   O=b'**'
+   N=b'<!doctype html>\n<html lang=en>\n<title>500 Internal Server Error</title>\n<h1>Internal Server Error</h1>\n<p>The server encountered an internal error and was unable to complete your request. Either the server is overloaded or there is an error in the application.</p>\n'
+### GET /drip?numbytes=2&duration=0&code=204 
+    status 204 vs 500
+    header content-type: ['application/octet-stream'] vs ['text/html; charset=utf-8']
+    body differs:
+   O=b''
+   N=b'<!doctype html>\n<html lang=en>\n<title>500 Internal Server Error</title>\n<h1>Internal Server Error</h1>\n<p>The server encountered an internal error and was unable to complete your request. Either the server is overloaded or there is an error in the application.</p>\n'
+### GET /delay/-1 
+    status 200 vs 500
+    header content-type: ['application/json'] vs ['text/html; charset=utf-8']
+    body differs:
+   O=b'{\n  "args": {},\n  "data": "",\n  "files": {},\n  "form": {},\n  "headers": {\n    "Connection": "close",\n    "Host": "localhost"\n  },\n  "origin": "127.0.0.1",\n  "url": "http://localhost/delay/-1"\n}\n'
+   N=b'<!doctype html>\n<html lang=en>\n<title>500 Internal Server Error</title>\n<h1>Internal Server Error</h1>\n<p>The server encountered an internal error and was unable to complete your request. Either the server is overloaded or there is an error in the application.</p>\n'
+### GET /image 
+    status 200 vs 500
+    header content-type: ['image/png'] vs ['text/html; charset=utf-8']
+    body differs:
+   O=b'\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00d\x00\x00\x00d\x08\x02\x00\x00\x00\xff\x80\x02\x03\x00\x00\x1faIDATx\x9c\xdd}wXS\xd9\xd6\xfeJ#\xa1\x17\xc1 \x02\xa1\x08\xc1J\x19\x11E\x10\x1c\x11\x14\x10\xf8tl(\xea\xd8FGGT\xac\x9f\\\xeb\x8c\x0eV\xd4\xb1\xdca\xe4\n\xb6\x11\x1bEA\x14QA\x94&\x82\xa2B\x00EzoI \x10\x92\xf3\xfbc\x87\x10!\xc4$D\x7fw\xbe\xf7\xe1\xe199gg\xadu\xde\xb3\xf7>{\xaf\xbd\xd6\x0e\x0e\xc30\x00`\xb3\xd9\xc7\x8e\x1dKJJ\xca\xc9\xc9\xe9\xec\xec$\x93\xc9\x14\n\x85\xdc\x03UUU\x1a\x8dfjjjbbbjj\x8a\x0eTTT`\x10\xc00\xac\xbc\xbc\xbc\xb0\xb0\x90\xc1`0\x18\x8c\xf2\xf2r&\x93\xc9b\xb1\x98L&\x93\xc9\xe4\xf3\xf9\xea"000\xb0\xec\x81\x89\x89\t\x81@\x18\x8c\xea\xf6\xf6\xf6\xd2\xd2\xd2\x8f\x1f?~\xfc\xf8\x11\x1d|\xfa\xf4\x89\xcdfw\x8a\x80\xc3\xe1\x90\xc9d;;;77\xb7\xa0\xa0 UUU\x81\xd1\xa9\xa9\xa9&&&2\xe9\xc3\xe3\xf1vvvAAAw\xef\xde'
+   N=b'<!doctype html>\n<html lang=en>\n<title>500 Internal Server Error</title>\n<h1>Internal Server Error</h1>\n<p>The server encountered an internal error and was unable to complete your request. Either the server is overloaded or there is an error in the application.</p>\n'
+### GET /spec.json 
+    body differs:
+   O=b'{\n  "basePath": "/",\n  "definitions": {},\n  "host": "httpbin.org",\n  "info": {\n    "contact": {\n      "responsibleDeveloper": "Kenneth Reitz",\n      "responsibleOrganization": "Python Software Foundation",\n      "url": "https://github.com/psf/httpbin/"\n    },\n    "description": "A simple HTTP Reques'
+   N=b'{\n  "basePath": "/",\n  "definitions": {},\n  "host": "httpbin.org",\n  "info": {\n    "contact": {\n      "responsibleDeveloper": "Kenneth Reitz",\n      "responsibleOrganization": "Python Software Foundation",\n      "url": "https://github.com/psf/httpbin/"\n    },\n    "description": "A simple HTTP Reques'
+### GET /static/swagger-ui/swagger-ui.css 
+    status 404 vs 200
+    header cache-control: None vs ['no-cache']
+    header content-disposition: None vs ['inline; filename=swagger-ui.css']
+    header content-type: ['text/html; charset=utf-8'] vs ['text/css; charset=utf-8']
+    body differs:
+   O=b'<!doctype html>\n<html lang=en>\n<title>404 Not Found</title>\n<h1>Not Found</h1>\n<p>The requested URL was not found on the server. If you entered the URL manually please check your spelling and try again.</p>\n'
+   N=b'.swagger-ui{\n  /*! normalize.css v7.0.0 | MIT License | github.com/necolas/normalize.css */font-family:sans-serif;color:#3b4151}.swagger-ui html{line-height:1.15;-ms-text-size-adjust:100%;-webkit-text-size-adjust:100%}.swagger-ui body{margin:0}.swagger-ui article,.swagger-ui aside,.swagger-ui footer'
+### GET /get/ 
+    status 404 vs 307
+    header access-control-allow-credentials: ['true'] vs None
+    header access-control-allow-origin: ['*'] vs None
+    header content-type: ['text/html; charset=utf-8'] vs None
+    header location: None vs ['http://localhost/get']
+    body differs:
+   O=b'<!doctype html>\n<html lang=en>\n<title>404 Not Found</title>\n<h1>Not Found</h1>\n<p>The requested URL was not found on the server. If you entered the URL manually please check your spelling and try again.</p>\n'
+   N=b''
+### GET //get 
+    status 200 vs 404
+    header content-type: ['application/json'] vs ['text/html; charset=utf-8']
+    body differs:
+   O=b'{\n  "args": {},\n  "headers": {\n    "Connection": "close",\n    "Host": "localhost"\n  },\n  "origin": "127.0.0.1",\n  "url": "http://localhost/get"\n}\n'
+   N=b'<!doctype html>\n<html lang=en>\n<title>404 Not Found</title>\n<h1>Not Found</h1>\n<p>The requested URL was not found on the server. If you entered the URL manually please check your spelling and try again.</p>\n'
+### GET ///get?x=1 
+    status 200 vs 404
+    header content-type: ['application/json'] vs ['text/html; charset=utf-8']
+    body differs:
+   O=b'{\n  "args": {\n    "x": "1"\n  },\n  "headers": {\n    "Connection": "close",\n    "Host": "localhost"\n  },\n  "origin": "127.0.0.1",\n  "url": "http://localhost/get?x=1"\n}\n'
+   N=b'<!doctype html>\n<html lang=en>\n<title>404 Not Found</title>\n<h1>Not Found</h1>\n<p>The requested URL was not found on the server. If you entered the URL manually please check your spelling and try again.</p>\n'
+### GET /get%2F 
+    status 404 vs 307
+    header access-control-allow-credentials: ['true'] vs None
+    header access-control-allow-origin: ['*'] vs None
+    header content-type: ['text/html; charset=utf-8'] vs None
+    header location: None vs ['http://localhost/get']
+    body differs:
+   O=b'<!doctype html>\n<html lang=en>\n<title>404 Not Found</title>\n<h1>Not Found</h1>\n<p>The requested URL was not found on the server. If you entered the URL manually please check your spelling and try again.</p>\n'
+   N=b''
+### OPTIONS /get [('Origin', 'http://o.example'), ('Access-Control-Request-Headers', 'X-Foo, Y')]
+    status 200 vs 500
+    header access-control-allow-credentials: ['true'] vs None
+    header access-control-allow-headers: ['X-Foo, Y'] vs None
+    header access-control-allow-methods: ['GET, POST, PUT, DELETE, PATCH, OPTIONS'] vs None
+    header access-control-allow-origin: ['http://o.example'] vs None
+    header access-control-max-age: ['3600'] vs None
+    header allow ['HEAD, GET, OPTIONS'] vs None (set order)
+    header content-type: ['text/html; charset=utf-8'] vs ['text/plain; charset=utf-8']
+    body differs:
+   O=b''
+   N=b'Internal Server Error'
+(order) OPTIONS /get: header allow ['HEAD, GET, OPTIONS'] vs ['GET, HEAD, OPTIONS'] (set order)
+### OPTIONS /post [('Origin', 'http://o.example'), ('Access-Control-Request-Headers', 'X-Foo, Y')]
+    status 200 vs 500
+    header access-control-allow-credentials: ['true'] vs None
+    header access-control-allow-headers: ['X-Foo, Y'] vs None
+    header access-control-allow-methods: ['GET, POST, PUT, DELETE, PATCH, OPTIONS'] vs None
+    header access-control-allow-origin: ['http://o.example'] vs None
+    header access-control-max-age: ['3600'] vs None
+    header allow ['POST, OPTIONS'] vs None (set order)
+    header content-type: ['text/html; charset=utf-8'] vs ['text/plain; charset=utf-8']
+    body differs:
+   O=b''
+   N=b'Internal Server Error'
+### OPTIONS /anything/x [('Origin', 'http://o.example'), ('Access-Control-Request-Headers', 'X-Foo, Y')]
+    status 200 vs 500
+    header access-control-allow-credentials: ['true'] vs None
+    header access-control-allow-headers: ['X-Foo, Y'] vs None
+    header access-control-allow-methods: ['GET, POST, PUT, DELETE, PATCH, OPTIONS'] vs None
+    header access-control-allow-origin: ['http://o.example'] vs None
+    header access-control-max-age: ['3600'] vs None
+    header allow ['HEAD, GET, OPTIONS, TRACE, PUT, POST, PATCH, DELETE'] vs None (set order)
+    header content-type: ['text/html; charset=utf-8'] vs ['text/plain; charset=utf-8']
+    body differs:
+   O=b''
+   N=b'Internal Server Error'
+(order) OPTIONS /anything/x: header allow ['HEAD, GET, OPTIONS, TRACE, PUT, POST, PATCH, DELETE'] vs ['GET, DELETE, OPTIONS, PUT, HEAD, POST, TRACE, PATCH'] (set order)
+(order) POST /get: header allow ['HEAD, GET, OPTIONS'] vs ['GET, HEAD, OPTIONS'] (set order)
+(order) POST /get: header allow ['HEAD, GET, OPTIONS'] vs ['GET, HEAD, OPTIONS'] (set order)
+(order) PUT /get: header allow ['HEAD, GET, OPTIONS'] vs ['GET, HEAD, OPTIONS'] (set order)
+(order) PUT /get: header allow ['HEAD, GET, OPTIONS'] vs ['GET, HEAD, OPTIONS'] (set order)
+### OPTIONS /nonexist [('Origin', 'http://o.example'), ('Access-Control-Request-Headers', 'X-Foo, Y')]
+    status 404 vs 500
+    header access-control-allow-credentials: ['true'] vs None
+    header access-control-allow-headers: ['X-Foo, Y'] vs None
+    header access-control-allow-methods: ['GET, POST, PUT, DELETE, PATCH, OPTIONS'] vs None
+    header access-control-allow-origin: ['http://o.example'] vs None
+    header access-control-max-age: ['3600'] vs None
+    header content-type: ['text/html; charset=utf-8'] vs ['text/plain; charset=utf-8']
+    body differs:
+   O=b'<!doctype html>\n<html lang=en>\n<title>404 Not Found</title>\n<h1>Not Found</h1>\n<p>The requested URL was not found on the server. If you entered the URL manually please check your spelling and try again.</p>\n'
+   N=b'Internal Server Error'
+(order) PATCH /static/favicon.ico: header allow ['HEAD, GET, OPTIONS'] vs ['GET, HEAD, OPTIONS'] (set order)
+(order) PATCH /static/favicon.ico: header allow ['HEAD, GET, OPTIONS'] vs ['GET, HEAD, OPTIONS'] (set order)
+### HEAD /stream/2 [('Origin', 'http://o.example'), ('Access-Control-Request-Headers', 'X-Foo, Y')]
+    status 200 vs 500
+    header content-type: ['application/json'] vs ['text/html; charset=utf-8']
+### HEAD /stream/2 
+    status 200 vs 500
+    header content-type: ['application/json'] vs ['text/html; charset=utf-8']
+### HEAD /drip?numbytes=2&duration=0 [('Origin', 'http://o.example'), ('Access-Control-Request-Headers', 'X-Foo, Y')]
+    status 200 vs 500
+    header content-type: ['application/octet-stream'] vs ['text/html; charset=utf-8']
+### HEAD /drip?numbytes=2&duration=0 
+    status 200 vs 500
+    header content-type: ['application/octet-stream'] vs ['text/html; charset=utf-8']
+### OPTIONS / [('Origin', 'http://o.example'), ('Access-Control-Request-Headers', 'X-Foo, Y')]
+    status 200 vs 500
+    header access-control-allow-credentials: ['true'] vs None
+    header access-control-allow-headers: ['X-Foo, Y'] vs None
+    header access-control-allow-methods: ['GET, POST, PUT, DELETE, PATCH, OPTIONS'] vs None
+    header access-control-allow-origin: ['http://o.example'] vs None
+    header access-control-max-age: ['3600'] vs None
+    header allow ['HEAD, GET, OPTIONS'] vs None (set order)
+    header content-type: ['text/html; charset=utf-8'] vs ['text/plain; charset=utf-8']
+    body differs:
+   O=b''
+   N=b'Internal Server Error'
+(order) OPTIONS /: header allow ['HEAD, GET, OPTIONS'] vs ['GET, HEAD, OPTIONS'] (set order)
+(order) POST /: header allow ['HEAD, GET, OPTIONS'] vs ['GET, HEAD, OPTIONS'] (set order)
+(order) POST /: header allow ['HEAD, GET, OPTIONS'] vs ['GET, HEAD, OPTIONS'] (set order)
+(order) POST /spec.json: header allow ['HEAD, GET, OPTIONS'] vs ['GET, HEAD, OPTIONS'] (set order)
+(order) POST /spec.json: header allow ['HEAD, GET, OPTIONS'] vs ['GET, HEAD, OPTIONS'] (set order)
+### HEAD /range/5 [('Origin', 'http://o.example'), ('Access-Control-Request-Headers', 'X-Foo, Y')]
+    status 200 vs 500
+    header accept-ranges: ['bytes'] vs None
+    header content-range: ['bytes 0-4/5'] vs None
+    header content-type: ['application/octet-stream'] vs ['text/html; charset=utf-8']
+    header etag: ['range5'] vs None
+### HEAD /range/5 
+    status 200 vs 500
+    header accept-ranges: ['bytes'] vs None
+    header content-range: ['bytes 0-4/5'] vs None
+    header content-type: ['application/octet-stream'] vs ['text/html; charset=utf-8']
+    header etag: ['range5'] vs None
+(order) FOO /get: header allow ['HEAD, GET, OPTIONS'] vs ['GET, HEAD, OPTIONS'] (set order)
+(order) FOO /get: header allow ['HEAD, GET, OPTIONS'] vs ['GET, HEAD, OPTIONS'] (set order)
+### POST /post [('Content-Type', 'multipart/form-data; boundary=XyZ')]
+    body differs:
+   O=b'{\n  "args": {},\n  "data": "",\n  "files": {\n    "b": "data:application/octet-stream;base64,AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4vMDEyMzQ1Njc4OTo7PD0+P0BBQkNERUZHSElKS0xNTk9QUVJTVFVWV1hZWltcXV5fYGFiY2RlZmdoaWprbG1ub3BxcnN0dXZ3eHl6e3x9fn+AgYKDhIWGh4iJiouMjY6PkJGSk5SVlpeYmZqbnJ'
+   N=b'{\n  "args": {},\n  "data": "",\n  "files": {\n    "b": "data:application/octet-stream;base64,Q29udGVudC1UeXBlOiBhcHBsaWNhdGlvbi9vY3RldC1zdHJlYW0NCg0KAAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4vMDEyMzQ1Njc4OTo7PD0+P0BBQkNERUZHSElKS0xNTk9QUVJTVFVWV1hZWltcXV5fYGFiY2RlZmdoaWprbG1ub3Bxcn'
+### POST /post [('Content-Type', 'multipart/form-data; boundary=XyZ')]
+    body differs:
+   O=b'{\n  "args": {},\n  "data": "",\n  "files": {\n    "bin": "data:image/png; x=y;base64,/9j/"\n  },\n  "form": {},\n  "headers": {\n    "Connection": "close",\n    "Content-Length": "115",\n    "Content-Type": "multipart/form-data; boundary=XyZ",\n    "Host": "localhost"\n  },\n  "json": null,\n  "origin": "127.0.0'
+   N=b'{\n  "args": {},\n  "data": "",\n  "files": {\n    "bin": "data:application/octet-stream;base64,Q29udGVudC1UeXBlOiBpbWFnZS9wbmc7IHg9eQ0KDQr/2P8="\n  },\n  "form": {},\n  "headers": {\n    "Connection": "close",\n    "Content-Length": "115",\n    "Content-Type": "multipart/form-data; boundary=XyZ",\n    "Host":'
+### POST /anything [('Content-Type', 'multipart/form-data; boundary=XyZ')]
+    body differs:
+   O=b'{\n  "args": {},\n  "data": "",\n  "files": {},\n  "form": {\n    "a": "v"\n  },\n  "headers": {\n    "Connection": "close",\n    "Content-Length": "75",\n    "Content-Type": "multipart/form-data; boundary=XyZ",\n    "Host": "localhost"\n  },\n  "json": null,\n  "method": "POST",\n  "origin": "127.0.0.1",\n  "url":'
+   N=b'{\n  "args": {},\n  "data": "",\n  "files": {},\n  "form": {\n    "a": "X-Other: 1\\r\\n\\r\\nv"\n  },\n  "headers": {\n    "Connection": "close",\n    "Content-Length": "75",\n    "Content-Type": "multipart/form-data; boundary=XyZ",\n    "Host": "localhost"\n  },\n  "json": null,\n  "method": "POST",\n  "origin": "12'
+### GET /image [('Accept', 'image/webp')]
+    status 200 vs 500
+    header content-type: ['image/webp'] vs ['text/html; charset=utf-8']
+    body differs:
+   O=b"RIFF@)\x00\x00WEBPVP8X\n\x00\x00\x00\x04\x00\x00\x00\x11\x01\x00n\x01\x00VP8 X%\x00\x00\x92\x9f\x00\x9d\x01*\x12\x01o\x01>1\x16\x89C\x82C\x13\xbc\xc0\x00`\x96\x96\xef\xc7\xcc$\rg\xf4\xffPO\x02\xdc;A8\x8f\xfb\xcf\xe4\xcf\xf8\x0e\x84\x0fT\x0f\xb8\x0e\xd0\x1e`?R\x7f\xc4z\xa4\xfe\xa0{\x80\xfc@\xf7\x00\xfdv\xeb\x00\xf4 \xfd\x8c\xf4\xbe\xfd\x8c\xf8&\xfd\x9f\xf4o\xd5^\xf1_\xf6/\xc9\xffx\xdd\xcd\xfdg\xfb\xbf\xed\x0f\xf6\xbf\xfd>f~m\xfa\xe7\xe4\xd7\xf6\x7f\xfc\x1f\xe8~(3'\xd8\xc6\xa5\xff\x1a\xfa\xe3\xf8/\xed\x9f\xe1\xbf\xdd\xffu\xfd\xc0\xf8s\xfc\xdf\x81\xff'\x7f\x9f\xfc\xbe\xf8\x05\xfcg\xf9?\xf8\x0f\xec\x9f\xb7\x1f\xdd\x7fq\xbe\xa7~\x8b\xfd\x1f\xf6/\xc3?\x18;M\xfe\xd3\xd4\x17\xdd\xaf\xa8\x7f\xab\xff\x1f\xfb\xcb\xfe\x1f\xd2_\xfb\x9fC\xfe\xc5\x7f\xb5\xfc\xae\xfe\xf1\xf6\x03\xfc\xff\xfag\xf9\xdf\xef\xff\xba\x1f\xe2\xff\xfb}}\xff\x0f\xc0\xdf\xf1\xff\xf1\xfff\xfe\x00\xbf\x97\x7fW\xffq\xfe'\xfc\xc7\xfd\x7f\xf4\x9fL\xdf\xc7\xff\xdb\xff\x19\xfe\xa7\xf6\xcf"
+   N=b'<!doctype html>\n<html lang=en>\n<title>500 Internal Server Error</title>\n<h1>Internal Server Error</h1>\n<p>The server encountered an internal error and was unable to complete your request. Either the server is overloaded or there is an error in the application.</p>\n'
+### GET /image [('Accept', 'image/svg+xml')]
+    status 200 vs 500
+    header content-type: ['image/svg+xml'] vs ['text/html; charset=utf-8']
+    body differs:
+   O=b'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="100%" height="100%" viewBox="0 0 100 100">\n\n  <title>SVG Logo</title>\n\n  <a xlink:href="http://www.w3.org/Graphics/SVG/" target="_parent"\n     xlink:title="W3C SVG Working Group home page">\n\n    <rect\n        i'
+   N=b'<!doctype html>\n<html lang=en>\n<title>500 Internal Server Error</title>\n<h1>Internal Server Error</h1>\n<p>The server encountered an internal error and was unable to complete your request. Either the server is overloaded or there is an error in the application.</p>\n'
+### GET /image [('Accept', 'image/jpeg')]
+    status 200 vs 500
+    header content-type: ['image/jpeg'] vs ['text/html; charset=utf-8']
+    body differs:
+   O=b'\xff\xd8\xff\xe0\x00\x10JFIF\x00\x01\x01\x02\x00\x1c\x00\x1c\x00\x00\xff\xfe\x005Edited by Paul Sherman for WPClipart, Public Domain\xff\xdb\x00C\x00\x02\x01\x01\x01\x01\x01\x02\x01\x01\x01\x02\x02\x02\x02\x02\x04\x03\x02\x02\x02\x02\x05\x04\x04\x03\x04\x06\x05\x06\x06\x06\x05\x06\x06\x06\x07\t\x08\x06\x07\t\x07\x06\x06\x08\x0b\x08\t\n\n\n\n\n\x06\x08\x0b\x0c\x0b\n\x0c\t\n\n\n\xff\xdb\x00C\x01\x02\x02\x02\x02\x02\x02\x05\x03\x03\x05\n\x07\x06\x07\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\xff\xc0\x00\x11\x08\x00\xb2\x00\xef\x03\x01\x11\x00\x02\x11\x01\x03\x11\x01\xff\xc4\x00\x1e\x00\x00\x01\x05\x01\x01\x01\x01\x01\x00\x00\x00\x00\x00\x00\x00\x00\x06\x03\x04\x05\x07\x08\x02\t\x00\x01\n\xff\xc4\x00M\x10\x00\x01\x03\x03\x01\x07\x02\x03\x05\x05\x06\x02\x07\x06\x07\x00\x04\x01\x03\x05\x02\x06\x11!\x00\x07\x08\x12\x13\x141'
+   N=b'<!doctype html>\n<html lang=en>\n<title>500 Internal Server Error</title>\n<h1>Internal Server Error</h1>\n<p>The server encountered an internal error and was unable to complete your request. Either the server is overloaded or there is an error in the application.</p>\n'
+### GET /image [('Accept', 'image/png')]
+    status 200 vs 500
+    header content-type: ['image/png'] vs ['text/html; charset=utf-8']
+    body differs:
+   O=b'\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00d\x00\x00\x00d\x08\x02\x00\x00\x00\xff\x80\x02\x03\x00\x00\x1faIDATx\x9c\xdd}wXS\xd9\xd6\xfeJ#\xa1\x17\xc1 \x02\xa1\x08\xc1J\x19\x11E\x10\x1c\x11\x14\x10\xf8tl(\xea\xd8FGGT\xac\x9f\\\xeb\x8c\x0eV\xd4\xb1\xdca\xe4\n\xb6\x11\x1bEA\x14QA\x94&\x82\xa2B\x00EzoI \x10\x92\xf3\xfbc\x87\x10!\xc4$D\x7fw\xbe\xf7\xe1\xe199gg\xadu\xde\xb3\xf7>{\xaf\xbd\xd6\x0e\x0e\xc30\x00`\xb3\xd9\xc7\x8e\x1dKJJ\xca\xc9\xc9\xe9\xec\xec$\x93\xc9\x14\n\x85\xdc\x03UUU\x1a\x8dfjjjbbbjj\x8a\x0eTTT`\x10\xc00\xac\xbc\xbc\xbc\xb0\xb0\x90\xc1`0\x18\x8c\xf2\xf2r&\x93\xc9b\xb1\x98L&\x93\xc9\xe4\xf3\xf9\xea"000\xb0\xec\x81\x89\x89\t\x81@\x18\x8c\xea\xf6\xf6\xf6\xd2\xd2\xd2\x8f\x1f?~\xfc\xf8\x11\x1d|\xfa\xf4\x89\xcdfw\x8a\x80\xc3\xe1\x90\xc9d;;;77\xb7\xa0\xa0 UUU\x81\xd1\xa9\xa9\xa9&&&2\xe9\xc3\xe3\xf1vvvAAAw\xef\xde'
+   N=b'<!doctype html>\n<html lang=en>\n<title>500 Internal Server Error</title>\n<h1>Internal Server Error</h1>\n<p>The server encountered an internal error and was unable to complete your request. Either the server is overloaded or there is an error in the application.</p>\n'
+### GET /image [('Accept', 'image/*')]
+    status 200 vs 500
+    header content-type: ['image/png'] vs ['text/html; charset=utf-8']
+    body differs:
+   O=b'\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00d\x00\x00\x00d\x08\x02\x00\x00\x00\xff\x80\x02\x03\x00\x00\x1faIDATx\x9c\xdd}wXS\xd9\xd6\xfeJ#\xa1\x17\xc1 \x02\xa1\x08\xc1J\x19\x11E\x10\x1c\x11\x14\x10\xf8tl(\xea\xd8FGGT\xac\x9f\\\xeb\x8c\x0eV\xd4\xb1\xdca\xe4\n\xb6\x11\x1bEA\x14QA\x94&\x82\xa2B\x00EzoI \x10\x92\xf3\xfbc\x87\x10!\xc4$D\x7fw\xbe\xf7\xe1\xe199gg\xadu\xde\xb3\xf7>{\xaf\xbd\xd6\x0e\x0e\xc30\x00`\xb3\xd9\xc7\x8e\x1dKJJ\xca\xc9\xc9\xe9\xec\xec$\x93\xc9\x14\n\x85\xdc\x03UUU\x1a\x8dfjjjbbbjj\x8a\x0eTTT`\x10\xc00\xac\xbc\xbc\xbc\xb0\xb0\x90\xc1`0\x18\x8c\xf2\xf2r&\x93\xc9b\xb1\x98L&\x93\xc9\xe4\xf3\xf9\xea"000\xb0\xec\x81\x89\x89\t\x81@\x18\x8c\xea\xf6\xf6\xf6\xd2\xd2\xd2\x8f\x1f?~\xfc\xf8\x11\x1d|\xfa\xf4\x89\xcdfw\x8a\x80\xc3\xe1\x90\xc9d;;;77\xb7\xa0\xa0 UUU\x81\xd1\xa9\xa9\xa9&&&2\xe9\xc3\xe3\xf1vvvAAAw\xef\xde'
+   N=b'<!doctype html>\n<html lang=en>\n<title>500 Internal Server Error</title>\n<h1>Internal Server Error</h1>\n<p>The server encountered an internal error and was unable to complete your request. Either the server is overloaded or there is an error in the application.</p>\n'
+### GET /image [('Accept', 'IMAGE/PNG')]
+    status 200 vs 500
+    header content-type: ['image/png'] vs ['text/html; charset=utf-8']
+    body differs:
+   O=b'\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00d\x00\x00\x00d\x08\x02\x00\x00\x00\xff\x80\x02\x03\x00\x00\x1faIDATx\x9c\xdd}wXS\xd9\xd6\xfeJ#\xa1\x17\xc1 \x02\xa1\x08\xc1J\x19\x11E\x10\x1c\x11\x14\x10\xf8tl(\xea\xd8FGGT\xac\x9f\\\xeb\x8c\x0eV\xd4\xb1\xdca\xe4\n\xb6\x11\x1bEA\x14QA\x94&\x82\xa2B\x00EzoI \x10\x92\xf3\xfbc\x87\x10!\xc4$D\x7fw\xbe\xf7\xe1\xe199gg\xadu\xde\xb3\xf7>{\xaf\xbd\xd6\x0e\x0e\xc30\x00`\xb3\xd9\xc7\x8e\x1dKJJ\xca\xc9\xc9\xe9\xec\xec$\x93\xc9\x14\n\x85\xdc\x03UUU\x1a\x8dfjjjbbbjj\x8a\x0eTTT`\x10\xc00\xac\xbc\xbc\xbc\xb0\xb0\x90\xc1`0\x18\x8c\xf2\xf2r&\x93\xc9b\xb1\x98L&\x93\xc9\xe4\xf3\xf9\xea"000\xb0\xec\x81\x89\x89\t\x81@\x18\x8c\xea\xf6\xf6\xf6\xd2\xd2\xd2\x8f\x1f?~\xfc\xf8\x11\x1d|\xfa\xf4\x89\xcdfw\x8a\x80\xc3\xe1\x90\xc9d;;;77\xb7\xa0\xa0 UUU\x81\xd1\xa9\xa9\xa9&&&2\xe9\xc3\xe3\xf1vvvAAAw\xef\xde'
+   N=b'<!doctype html>\n<html lang=en>\n<title>500 Internal Server Error</title>\n<h1>Internal Server Error</h1>\n<p>The server encountered an internal error and was unable to complete your request. Either the server is overloaded or there is an error in the application.</p>\n'
+### GET /range/26 [('Range', 'bytes=0-3')]
+    status 206 vs 500
+    header accept-ranges: ['bytes'] vs None
+    header content-range: ['bytes 0-3/26'] vs None
+    header content-type: ['application/octet-stream'] vs ['text/html; charset=utf-8']
+    header etag: ['range26'] vs None
+    body differs:
+   O=b'abcd'
+   N=b'<!doctype html>\n<html lang=en>\n<title>500 Internal Server Error</title>\n<h1>Internal Server Error</h1>\n<p>The server encountered an internal error and was unable to complete your request. Either the server is overloaded or there is an error in the application.</p>\n'
+### GET /range/26 [('Range', 'bytes=5-')]
+    status 206 vs 500
+    header accept-ranges: ['bytes'] vs None
+    header content-range: ['bytes 5-25/26'] vs None
+    header content-type: ['application/octet-stream'] vs ['text/html; charset=utf-8']
+    header etag: ['range26'] vs None
+    body differs:
+   O=b'fghijklmnopqrstuvwxyz'
+   N=b'<!doctype html>\n<html lang=en>\n<title>500 Internal Server Error</title>\n<h1>Internal Server Error</h1>\n<p>The server encountered an internal error and was unable to complete your request. Either the server is overloaded or there is an error in the application.</p>\n'
+### GET /range/26 [('Range', 'bytes=-5')]
+    status 206 vs 500
+    header accept-ranges: ['bytes'] vs None
+    header content-range: ['bytes 21-25/26'] vs None
+    header content-type: ['application/octet-stream'] vs ['text/html; charset=utf-8']
+    header etag: ['range26'] vs None
+    body differs:
+   O=b'vwxyz'
+   N=b'<!doctype html>\n<html lang=en>\n<title>500 Internal Server Error</title>\n<h1>Internal Server Error</h1>\n<p>The server encountered an internal error and was unable to complete your request. Either the server is overloaded or there is an error in the application.</p>\n'
+### GET /range/26 [('Range', 'bytes=20-30')]
+    status 416 vs 500
+    header accept-ranges: ['bytes'] vs None
+    header content-range: ['bytes */26'] vs None
+    header content-type: ['text/plain; charset=utf-8'] vs ['text/html; charset=utf-8']
+    header etag: ['range26'] vs None
+    body differs:
+   O=b''
+   N=b'<!doctype html>\n<html lang=en>\n<title>500 Internal Server Error</title>\n<h1>Internal Server Error</h1>\n<p>The server encountered an internal error and was unable to complete your request. Either the server is overloaded or there is an error in the application.</p>\n'
+### GET /range/26 [('Range', 'bytes=5-2')]
+    status 416 vs 500
+    header accept-ranges: ['bytes'] vs None
+    header content-range: ['bytes */26'] vs None
+    header content-type: ['text/plain; charset=utf-8'] vs ['text/html; charset=utf-8']
+    header etag: ['range26'] vs None
+    body differs:
+   O=b''
+   N=b'<!doctype html>\n<html lang=en>\n<title>500 Internal Server Error</title>\n<h1>Internal Server Error</h1>\n<p>The server encountered an internal error and was unable to complete your request. Either the server is overloaded or there is an error in the application.</p>\n'
+### GET /range/26 [('Range', 'bytes=0-25')]
+    status 200 vs 500
+    header accept-ranges: ['bytes'] vs None
+    header content-range: ['bytes 0-25/26'] vs None
+    header content-type: ['application/octet-stream'] vs ['text/html; charset=utf-8']
+    header etag: ['range26'] vs None
+    body differs:
+   O=b'abcdefghijklmnopqrstuvwxyz'
+   N=b'<!doctype html>\n<html lang=en>\n<title>500 Internal Server Error</title>\n<h1>Internal Server Error</h1>\n<p>The server encountered an internal error and was unable to complete your request. Either the server is overloaded or there is an error in the application.</p>\n'
+### GET /range/26 [('Range', 'bytes=x')]
+    status 200 vs 500
+    header accept-ranges: ['bytes'] vs None
+    header content-range: ['bytes 0-25/26'] vs None
+    header content-type: ['application/octet-stream'] vs ['text/html; charset=utf-8']
+    header etag: ['range26'] vs None
+    body differs:
+   O=b'abcdefghijklmnopqrstuvwxyz'
+   N=b'<!doctype html>\n<html lang=en>\n<title>500 Internal Server Error</title>\n<h1>Internal Server Error</h1>\n<p>The server encountered an internal error and was unable to complete your request. Either the server is overloaded or there is an error in the application.</p>\n'
+### GET /range/26 [('Range', 'chars=1-2')]
+    status 200 vs 500
+    header accept-ranges: ['bytes'] vs None
+    header content-range: ['bytes 0-25/26'] vs None
+    header content-type: ['application/octet-stream'] vs ['text/html; charset=utf-8']
+    header etag: ['range26'] vs None
+    body differs:
+   O=b'abcdefghijklmnopqrstuvwxyz'
+   N=b'<!doctype html>\n<html lang=en>\n<title>500 Internal Server Error</title>\n<h1>Internal Server Error</h1>\n<p>The server encountered an internal error and was unable to complete your request. Either the server is overloaded or there is an error in the application.</p>\n'
+### GET /range/26 [('Range', 'bytes=1-2-3')]
+    status 206 vs 500

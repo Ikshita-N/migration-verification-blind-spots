@@ -1,0 +1,1404 @@
+87069 /tmp/all.txt
+##### 001-get-plain
+GET /get?colour=teal HTTP/1.1⏎
+Host: 127.0.0.1:8899⏎
+User-Agent: example-recorder/1.0⏎
+X-Example: 1⏎
+Connection: close⏎
+⏎
+
+--
+HTTP/1.1 200 OK⏎
+Server: gunicorn⏎
+Date: Mon, 23 Nov 2026 15:16:18 GMT⏎
+Connection: close⏎
+Content-Type: application/json⏎
+Content-Length: 256⏎
+Access-Control-Allow-Origin: *⏎
+Access-Control-Allow-Credentials: true⏎
+⏎
+{
+  "args": {
+    "colour": "teal"
+  },
+  "headers": {
+    "Connection": "close",
+    "Host": "127.0.0.1:8899",
+    "User-Agent": "example-recorder/1.0",
+    "X-Example": "1"
+  },
+  "origin": "127.0.0.1",
+  "url": "http://127.0.0.1:…[474]
+--
+##### 002-get-repeated-keys
+GET /get?colour=teal&colour=navy&size=9 HTTP/1.1⏎
+Host: 127.0.0.1:8899⏎
+User-Agent: example-recorder/1.0⏎
+X-Example: 1⏎
+Connection: close⏎
+⏎
+
+--
+HTTP/1.1 200 OK⏎
+Server: gunicorn⏎
+Date: Mon, 23 Nov 2026 15:16:18 GMT⏎
+Connection: close⏎
+Content-Type: application/json⏎
+Content-Length: 320⏎
+Access-Control-Allow-Origin: *⏎
+Access-Control-Allow-Credentials: true⏎
+⏎
+{
+  "args": {
+    "colour": [
+      "teal",
+      "navy"
+    ],
+    "size": "9"
+  },
+  "headers": {
+    "Connection": "close",
+    "Host": "127.0.0.1:8899",
+    "User-Agent": "example-recorder/1.0",
+    "X-Example": "1"
+  },
+  "orig…[538]
+--
+##### 003-get-empty-and-flag
+GET /get?note=&flag HTTP/1.1⏎
+Host: 127.0.0.1:8899⏎
+User-Agent: example-recorder/1.0⏎
+X-Example: 1⏎
+Connection: close⏎
+⏎
+
+--
+HTTP/1.1 200 OK⏎
+Server: gunicorn⏎
+Date: Mon, 23 Nov 2026 15:16:18 GMT⏎
+Connection: close⏎
+Content-Type: application/json⏎
+Content-Length: 265⏎
+Access-Control-Allow-Origin: *⏎
+Access-Control-Allow-Credentials: true⏎
+⏎
+{
+  "args": {
+    "flag": "",
+    "note": ""
+  },
+  "headers": {
+    "Connection": "close",
+    "Host": "127.0.0.1:8899",
+    "User-Agent": "example-recorder/1.0",
+    "X-Example": "1"
+  },
+  "origin": "127.0.0.1",
+  "url": "http://…[483]
+--
+##### 004-get-encoded
+GET /get?city=K%C3%B8benhavn&phrase=sea+breeze&sym=%26%3D HTTP/1.1⏎
+Host: 127.0.0.1:8899⏎
+User-Agent: example-recorder/1.0⏎
+X-Example: 1⏎
+Connection: close⏎
+⏎
+
+--
+HTTP/1.1 200 OK⏎
+Server: gunicorn⏎
+Date: Mon, 23 Nov 2026 15:16:18 GMT⏎
+Connection: close⏎
+Content-Type: application/json⏎
+Content-Length: 346⏎
+Access-Control-Allow-Origin: *⏎
+Access-Control-Allow-Credentials: true⏎
+⏎
+{
+  "args": {
+    "city": "K\u00f8benhavn",
+    "phrase": "sea breeze",
+    "sym": "&="
+  },
+  "headers": {
+    "Connection": "close",
+    "Host": "127.0.0.1:8899",
+    "User-Agent": "example-recorder/1.0",
+    "X-Example": "1"
+  },…[564]
+--
+##### 005-get-custom-headers
+GET /get?page=4 HTTP/1.1⏎
+Host: 127.0.0.1:8899⏎
+User-Agent: example-recorder/1.0⏎
+X-Example-Token: abc123⏎
+Accept-Language: fr-CA⏎
+X-Example: 1⏎
+Connection: close⏎
+⏎
+
+--
+HTTP/1.1 200 OK⏎
+Server: gunicorn⏎
+Date: Mon, 23 Nov 2026 15:16:18 GMT⏎
+Connection: close⏎
+Content-Type: application/json⏎
+Content-Length: 311⏎
+Access-Control-Allow-Origin: *⏎
+Access-Control-Allow-Credentials: true⏎
+⏎
+{
+  "args": {
+    "page": "4"
+  },
+  "headers": {
+    "Accept-Language": "fr-CA",
+    "Connection": "close",
+    "Host": "127.0.0.1:8899",
+    "User-Agent": "example-recorder/1.0",
+    "X-Example": "1",
+    "X-Example-Token": "abc12…[529]
+--
+##### 006-headers-custom
+GET /headers HTTP/1.1⏎
+Host: 127.0.0.1:8899⏎
+User-Agent: example-recorder/1.0⏎
+X-Trace-Id: t-77⏎
+X-Trace-Id: t-78⏎
+X-Example: 1⏎
+Connection: close⏎
+⏎
+
+--
+HTTP/1.1 200 OK⏎
+Server: gunicorn⏎
+Date: Mon, 23 Nov 2026 15:16:18 GMT⏎
+Connection: close⏎
+Content-Type: application/json⏎
+Content-Length: 174⏎
+Access-Control-Allow-Origin: *⏎
+Access-Control-Allow-Credentials: true⏎
+⏎
+{
+  "headers": {
+    "Connection": "close",
+    "Host": "127.0.0.1:8899",
+    "User-Agent": "example-recorder/1.0",
+    "X-Example": "1",
+    "X-Trace-Id": "t-77,t-78"
+  }
+}
+
+--
+##### 007-headers-show-env
+GET /headers?show_env=1 HTTP/1.1⏎
+Host: 127.0.0.1:8899⏎
+User-Agent: example-recorder/1.0⏎
+X-Forwarded-For: 203.0.113.9⏎
+X-Forwarded-Proto: https⏎
+X-Example: 1⏎
+Connection: close⏎
+⏎
+
+--
+HTTP/1.1 200 OK⏎
+Server: gunicorn⏎
+Date: Mon, 23 Nov 2026 15:16:18 GMT⏎
+Connection: close⏎
+Content-Type: application/json⏎
+Content-Length: 215⏎
+Access-Control-Allow-Origin: *⏎
+Access-Control-Allow-Credentials: true⏎
+⏎
+{
+  "headers": {
+    "Connection": "close",
+    "Host": "127.0.0.1:8899",
+    "User-Agent": "example-recorder/1.0",
+    "X-Example": "1",
+    "X-Forwarded-For": "203.0.113.9",
+    "X-Forwarded-Proto": "https"
+  }
+}
+
+--
+##### 008-headers-proxy-hidden
+GET /headers HTTP/1.1⏎
+Host: 127.0.0.1:8899⏎
+User-Agent: example-recorder/1.0⏎
+X-Forwarded-For: 203.0.113.9⏎
+Via: 1.1 cache⏎
+X-Example: 1⏎
+Connection: close⏎
+⏎
+
+--
+HTTP/1.1 200 OK⏎
+Server: gunicorn⏎
+Date: Mon, 23 Nov 2026 15:16:18 GMT⏎
+Connection: close⏎
+Content-Type: application/json⏎
+Content-Length: 143⏎
+Access-Control-Allow-Origin: *⏎
+Access-Control-Allow-Credentials: true⏎
+⏎
+{
+  "headers": {
+    "Connection": "close",
+    "Host": "127.0.0.1:8899",
+    "User-Agent": "example-recorder/1.0",
+    "X-Example": "1"
+  }
+}
+
+--
+##### 009-ip
+GET /ip HTTP/1.1⏎
+Host: 127.0.0.1:8899⏎
+User-Agent: example-recorder/1.0⏎
+X-Forwarded-For: 198.51.100.4⏎
+X-Example: 1⏎
+Connection: close⏎
+⏎
+
+--
+HTTP/1.1 200 OK⏎
+Server: gunicorn⏎
+Date: Mon, 23 Nov 2026 15:16:18 GMT⏎
+Connection: close⏎
+Content-Type: application/json⏎
+Content-Length: 31⏎
+Access-Control-Allow-Origin: *⏎
+Access-Control-Allow-Credentials: true⏎
+⏎
+{
+  "origin": "198.51.100.4"
+}
+
+--
+##### 010-user-agent
+GET /user-agent HTTP/1.1⏎
+Host: 127.0.0.1:8899⏎
+User-Agent: example-client/3.1⏎
+X-Example: 1⏎
+Connection: close⏎
+⏎
+
+--
+HTTP/1.1 200 OK⏎
+Server: gunicorn⏎
+Date: Mon, 23 Nov 2026 15:16:18 GMT⏎
+Connection: close⏎
+Content-Type: application/json⏎
+Content-Length: 41⏎
+Access-Control-Allow-Origin: *⏎
+Access-Control-Allow-Credentials: true⏎
+⏎
+{
+  "user-agent": "example-client/3.1"
+}
+
+--
+##### 011-uuid
+GET /uuid HTTP/1.1⏎
+Host: 127.0.0.1:8899⏎
+User-Agent: example-recorder/1.0⏎
+X-Example: 1⏎
+Connection: close⏎
+⏎
+
+--
+HTTP/1.1 200 OK⏎
+Server: gunicorn⏎
+Date: Mon, 23 Nov 2026 15:16:18 GMT⏎
+Connection: close⏎
+Content-Type: application/json⏎
+Content-Length: 53⏎
+Access-Control-Allow-Origin: *⏎
+Access-Control-Allow-Credentials: true⏎
+⏎
+{
+  "uuid": "c26d912f-9f3a-4733-a265-d62aeabb3af8"
+}
+
+--
+##### 012-post-form-repeated
+POST /post HTTP/1.1⏎
+Host: 127.0.0.1:8899⏎
+User-Agent: example-recorder/1.0⏎
+Content-Type: application/x-www-form-urlencoded⏎
+X-Example: 1⏎
+Content-Length: 32⏎
+Connection: close⏎
+⏎
+fruit=plum&fruit2=kiwi&fruit=fig
+--
+HTTP/1.1 200 OK⏎
+Server: gunicorn⏎
+Date: Mon, 23 Nov 2026 15:16:18 GMT⏎
+Connection: close⏎
+Content-Type: application/json⏎
+Content-Length: 437⏎
+Access-Control-Allow-Origin: *⏎
+Access-Control-Allow-Credentials: true⏎
+⏎
+{
+  "args": {},
+  "data": "",
+  "files": {},
+  "form": {
+    "fruit": [
+      "plum",
+      "fig"
+    ],
+    "fruit2": "kiwi"
+  },
+  "headers": {
+    "Connection": "close",
+    "Content-Length": "32",
+    "Content-Type": "applicatio…[655]
+--
+##### 013-post-json
+POST /post?src=app HTTP/1.1⏎
+Host: 127.0.0.1:8899⏎
+User-Agent: example-recorder/1.0⏎
+Content-Type: application/json⏎
+X-Example: 1⏎
+Content-Length: 44⏎
+Connection: close⏎
+⏎
+{"name": "Mo", "tags": ["x", "y"], "n": 3.5}
+--
+HTTP/1.1 200 OK⏎
+Server: gunicorn⏎
+Date: Mon, 23 Nov 2026 15:16:18 GMT⏎
+Connection: close⏎
+Content-Type: application/json⏎
+Content-Length: 506⏎
+Access-Control-Allow-Origin: *⏎
+Access-Control-Allow-Credentials: true⏎
+⏎
+{
+  "args": {
+    "src": "app"
+  },
+  "data": "{\"name\": \"Mo\", \"tags\": [\"x\", \"y\"], \"n\": 3.5}",
+  "files": {},
+  "form": {},
+  "headers": {
+    "Connection": "close",
+    "Content-Length": "44",
+    "Content-Type": "applic…[724]
+--
+##### 014-post-json-invalid
+POST /post HTTP/1.1⏎
+Host: 127.0.0.1:8899⏎
+User-Agent: example-recorder/1.0⏎
+Content-Type: application/json⏎
+X-Example: 1⏎
+Content-Length: 9⏎
+Connection: close⏎
+⏎
+{"name": 
+--
+HTTP/1.1 200 OK⏎
+Server: gunicorn⏎
+Date: Mon, 23 Nov 2026 15:16:18 GMT⏎
+Connection: close⏎
+Content-Type: application/json⏎
+Content-Length: 358⏎
+Access-Control-Allow-Origin: *⏎
+Access-Control-Allow-Credentials: true⏎
+⏎
+{
+  "args": {},
+  "data": "{\"name\": ",
+  "files": {},
+  "form": {},
+  "headers": {
+    "Connection": "close",
+    "Content-Length": "9",
+    "Content-Type": "application/json",
+    "Host": "127.0.0.1:8899",
+    "User-Agent": "exam…[576]
+--
+##### 015-post-text
+POST /post HTTP/1.1⏎
+Host: 127.0.0.1:8899⏎
+User-Agent: example-recorder/1.0⏎
+Content-Type: text/plain; charset=utf-8⏎
+X-Example: 1⏎
+Content-Length: 25⏎
+Connection: close⏎
+⏎
+plain words, sent as text
+--
+HTTP/1.1 200 OK⏎
+Server: gunicorn⏎
+Date: Mon, 23 Nov 2026 15:16:18 GMT⏎
+Connection: close⏎
+Content-Type: application/json⏎
+Content-Length: 382⏎
+Access-Control-Allow-Origin: *⏎
+Access-Control-Allow-Credentials: true⏎
+⏎
+{
+  "args": {},
+  "data": "plain words, sent as text",
+  "files": {},
+  "form": {},
+  "headers": {
+    "Connection": "close",
+    "Content-Length": "25",
+    "Content-Type": "text/plain; charset=utf-8",
+    "Host": "127.0.0.1:8899",…[600]
+--
+##### 016-post-non-utf8
+POST /post HTTP/1.1⏎
+Host: 127.0.0.1:8899⏎
+User-Agent: example-recorder/1.0⏎
+Content-Type: application/octet-stream⏎
+X-Example: 1⏎
+Content-Length: 6⏎
+Connection: close⏎
+⏎
+ ÿÃ
+--
+HTTP/1.1 200 OK⏎
+Server: gunicorn⏎
+Date: Mon, 23 Nov 2026 15:16:18 GMT⏎
+Connection: close⏎
+Content-Type: application/json⏎
+Content-Length: 400⏎
+Access-Control-Allow-Origin: *⏎
+Access-Control-Allow-Credentials: true⏎
+⏎
+{
+  "args": {},
+  "data": "data:application/octet-stream;base64,AP8QgH/D",
+  "files": {},
+  "form": {},
+  "headers": {
+    "Connection": "close",
+    "Content-Length": "6",
+    "Content-Type": "application/octet-stream",
+    "Host":…[618]
+--
+##### 017-post-multipart
+POST /post HTTP/1.1⏎
+Host: 127.0.0.1:8899⏎
+User-Agent: example-recorder/1.0⏎
+Content-Type: multipart/form-data; boundary=Ex4mpleB0undary⏎
+X-Example: 1⏎
+Content-Length: 319⏎
+Connection: close⏎
+⏎
+--Ex4mpleB0undary⏎
+Content-Disposition: form-data; name="title"⏎
+⏎
+tide tables⏎
+--Ex4mpleB0undary⏎
+Content-Disposition: form-data; name="title"⏎
+⏎
+moon phases⏎
+--Ex4mpleB0undary⏎
+Content-Disposition: form-data; name="chart"; filename="chart.txt"⏎
+Content-T…[513]
+--
+HTTP/1.1 200 OK⏎
+Server: gunicorn⏎
+Date: Mon, 23 Nov 2026 15:16:18 GMT⏎
+Connection: close⏎
+Content-Type: application/json⏎
+Content-Length: 485⏎
+Access-Control-Allow-Origin: *⏎
+Access-Control-Allow-Credentials: true⏎
+⏎
+{
+  "args": {},
+  "data": "",
+  "files": {
+    "chart": "high 06:12\nlow 12:30\n"
+  },
+  "form": {
+    "title": [
+      "tide tables",
+      "moon phases"
+    ]
+  },
+  "headers": {
+    "Connection": "close",
+    "Content-Length": "3…[703]
+--
+##### 018-post-no-content-type
+POST /post HTTP/1.1⏎
+Host: 127.0.0.1:8899⏎
+User-Agent: example-recorder/1.0⏎
+X-Example: 1⏎
+Content-Length: 7⏎
+Connection: close⏎
+⏎
+loose=1
+--
+HTTP/1.1 200 OK⏎
+Server: gunicorn⏎
+Date: Mon, 23 Nov 2026 15:16:18 GMT⏎
+Connection: close⏎
+Content-Type: application/json⏎
+Content-Length: 314⏎
+Access-Control-Allow-Origin: *⏎
+Access-Control-Allow-Credentials: true⏎
+⏎
+{
+  "args": {},
+  "data": "loose=1",
+  "files": {},
+  "form": {},
+  "headers": {
+    "Connection": "close",
+    "Content-Length": "7",
+    "Host": "127.0.0.1:8899",
+    "User-Agent": "example-recorder/1.0",
+    "X-Example": "1"
+  },…[532]
+--
+##### 019-anything-multipart-no-boundary
+POST /anything HTTP/1.1⏎
+Host: 127.0.0.1:8899⏎
+User-Agent: example-recorder/1.0⏎
+Content-Type: multipart/form-data⏎
+X-Example: 1⏎
+Content-Length: 94⏎
+Connection: close⏎
+⏎
+--Ex4mpleB0undary⏎
+Content-Disposition: form-data; name="note"⏎
+⏎
+hello⏎
+--Ex4mpleB0undary--⏎
+
+--
+HTTP/1.1 200 OK⏎
+Server: gunicorn⏎
+Date: Mon, 23 Nov 2026 15:16:18 GMT⏎
+Connection: close⏎
+Content-Type: application/json⏎
+Content-Length: 375⏎
+Access-Control-Allow-Origin: *⏎
+Access-Control-Allow-Credentials: true⏎
+⏎
+{
+  "args": {},
+  "data": "",
+  "files": {},
+  "form": {},
+  "headers": {
+    "Connection": "close",
+    "Content-Length": "94",
+    "Content-Type": "multipart/form-data",
+    "Host": "127.0.0.1:8899",
+    "User-Agent": "example-rec…[593]
+--
+##### 020-put-json
+PUT /put HTTP/1.1⏎
+Host: 127.0.0.1:8899⏎
+User-Agent: example-recorder/1.0⏎
+Content-Type: application/json⏎
+X-Example: 1⏎
+Content-Length: 17⏎
+Connection: close⏎
+⏎
+{"op": "replace"}
+--
+HTTP/1.1 200 OK⏎
+Server: gunicorn⏎
+Date: Mon, 23 Nov 2026 15:16:18 GMT⏎
+Connection: close⏎
+Content-Type: application/json⏎
+Content-Length: 389⏎
+Access-Control-Allow-Origin: *⏎
+Access-Control-Allow-Credentials: true⏎
+⏎
+{
+  "args": {},
+  "data": "{\"op\": \"replace\"}",
+  "files": {},
+  "form": {},
+  "headers": {
+    "Connection": "close",
+    "Content-Length": "17",
+    "Content-Type": "application/json",
+    "Host": "127.0.0.1:8899",
+    "User-Ag…[607]
+--
+##### 021-patch-form
+PATCH /patch HTTP/1.1⏎
+Host: 127.0.0.1:8899⏎
+User-Agent: example-recorder/1.0⏎
+Content-Type: application/x-www-form-urlencoded⏎
+X-Example: 1⏎
+Content-Length: 7⏎
+Connection: close⏎
+⏎
+k=v&k=w
+--
+HTTP/1.1 200 OK⏎
+Server: gunicorn⏎
+Date: Mon, 23 Nov 2026 15:16:18 GMT⏎
+Connection: close⏎
+Content-Type: application/json⏎
+Content-Length: 406⏎
+Access-Control-Allow-Origin: *⏎
+Access-Control-Allow-Credentials: true⏎
+⏎
+{
+  "args": {},
+  "data": "",
+  "files": {},
+  "form": {
+    "k": [
+      "v",
+      "w"
+    ]
+  },
+  "headers": {
+    "Connection": "close",
+    "Content-Length": "7",
+    "Content-Type": "application/x-www-form-urlencoded",
+    "H…[624]
+--
+##### 022-delete-with-query
+DELETE /delete?id=42 HTTP/1.1⏎
+Host: 127.0.0.1:8899⏎
+User-Agent: example-recorder/1.0⏎
+X-Example: 1⏎
+Connection: close⏎
+⏎
+
+--
+HTTP/1.1 200 OK⏎
+Server: gunicorn⏎
+Date: Mon, 23 Nov 2026 15:16:18 GMT⏎
+Connection: close⏎
+Content-Type: application/json⏎
+Content-Length: 306⏎
+Access-Control-Allow-Origin: *⏎
+Access-Control-Allow-Credentials: true⏎
+⏎
+{
+  "args": {
+    "id": "42"
+  },
+  "data": "",
+  "files": {},
+  "form": {},
+  "headers": {
+    "Connection": "close",
+    "Host": "127.0.0.1:8899",
+    "User-Agent": "example-recorder/1.0",
+    "X-Example": "1"
+  },
+  "json": null,…[524]
+--
+##### 023-anything-path
+GET /anything/orders/17?expand=items HTTP/1.1⏎
+Host: 127.0.0.1:8899⏎
+User-Agent: example-recorder/1.0⏎
+X-Example: 1⏎
+Connection: close⏎
+⏎
+
+--
+HTTP/1.1 200 OK⏎
+Server: gunicorn⏎
+Date: Mon, 23 Nov 2026 15:16:18 GMT⏎
+Connection: close⏎
+Content-Type: application/json⏎
+Content-Length: 351⏎
+Access-Control-Allow-Origin: *⏎
+Access-Control-Allow-Credentials: true⏎
+⏎
+{
+  "args": {
+    "expand": "items"
+  },
+  "data": "",
+  "files": {},
+  "form": {},
+  "headers": {
+    "Connection": "close",
+    "Host": "127.0.0.1:8899",
+    "User-Agent": "example-recorder/1.0",
+    "X-Example": "1"
+  },
+  "json"…[569]
+--
+##### 024-anything-post-json
+POST /anything HTTP/1.1⏎
+Host: 127.0.0.1:8899⏎
+User-Agent: example-recorder/1.0⏎
+Content-Type: application/json⏎
+X-Example: 1⏎
+Content-Length: 9⏎
+Connection: close⏎
+⏎
+[1, 2, 3]
+--
+HTTP/1.1 200 OK⏎
+Server: gunicorn⏎
+Date: Mon, 23 Nov 2026 15:16:18 GMT⏎
+Connection: close⏎
+Content-Type: application/json⏎
+Content-Length: 401⏎
+Access-Control-Allow-Origin: *⏎
+Access-Control-Allow-Credentials: true⏎
+⏎
+{
+  "args": {},
+  "data": "[1, 2, 3]",
+  "files": {},
+  "form": {},
+  "headers": {
+    "Connection": "close",
+    "Content-Length": "9",
+    "Content-Type": "application/json",
+    "Host": "127.0.0.1:8899",
+    "User-Agent": "exampl…[619]
+--
+##### 025-anything-trace
+TRACE /anything/trace-me HTTP/1.1⏎
+Host: 127.0.0.1:8899⏎
+User-Agent: example-recorder/1.0⏎
+X-Example: 1⏎
+Connection: close⏎
+⏎
+
+--
+HTTP/1.1 200 OK⏎
+Server: gunicorn⏎
+Date: Mon, 23 Nov 2026 15:16:18 GMT⏎
+Connection: close⏎
+Content-Type: application/json⏎
+Content-Length: 314⏎
+Access-Control-Allow-Origin: *⏎
+Access-Control-Allow-Credentials: true⏎
+⏎
+{
+  "args": {},
+  "data": "",
+  "files": {},
+  "form": {},
+  "headers": {
+    "Connection": "close",
+    "Host": "127.0.0.1:8899",
+    "User-Agent": "example-recorder/1.0",
+    "X-Example": "1"
+  },
+  "json": null,
+  "method": "TRAC…[532]
+--
+##### 026-get-wrong-method
+DELETE /get HTTP/1.1⏎
+Host: 127.0.0.1:8899⏎
+User-Agent: example-recorder/1.0⏎
+X-Example: 1⏎
+Connection: close⏎
+⏎
+
+--
+HTTP/1.1 405 METHOD NOT ALLOWED⏎
+Server: gunicorn⏎
+Date: Mon, 23 Nov 2026 15:16:18 GMT⏎
+Connection: close⏎
+Content-Type: text/html; charset=utf-8⏎
+Allow: OPTIONS, GET, HEAD⏎
+Content-Length: 153⏎
+Access-Control-Allow-Origin: *⏎
+Access-Control-Allow-Credentials: true⏎
+⏎
+<!doctype html>
+<html lang=en>
+<title>405 Method Not Allowed</title>
+<h1>Method Not Allowed</h1>
+<p>The method is not allowed for the requested URL.</p>
+
+--
+##### 027-head-headers
+HEAD /headers HTTP/1.1⏎
+Host: 127.0.0.1:8899⏎
+User-Agent: example-recorder/1.0⏎
+X-Example: 1⏎
+Connection: close⏎
+⏎
+
+--
+HTTP/1.1 200 OK⏎
+Server: gunicorn⏎
+Date: Mon, 23 Nov 2026 15:16:18 GMT⏎
+Connection: close⏎
+Content-Type: application/json⏎
+Content-Length: 143⏎
+Access-Control-Allow-Origin: *⏎
+Access-Control-Allow-Credentials: true⏎
+⏎
+
+--
+##### 028-options-preflight
+OPTIONS /anything/pre HTTP/1.1⏎
+Host: 127.0.0.1:8899⏎
+User-Agent: example-recorder/1.0⏎
+Origin: https://app.example.org⏎
+Access-Control-Request-Method: PUT⏎
+Access-Control-Request-Headers: X-One, X-Two⏎
+X-Example: 1⏎
+Connection: close⏎
+⏎
+
+--
+HTTP/1.1 200 OK⏎
+Server: gunicorn⏎
+Date: Mon, 23 Nov 2026 15:16:18 GMT⏎
+Connection: close⏎
+Content-Type: text/html; charset=utf-8⏎
+Allow: PUT, OPTIONS, GET, TRACE, POST, DELETE, HEAD, PATCH⏎
+Access-Control-Allow-Origin: https://app.example.org⏎
+Access-Control-Allow-Credentials: true⏎
+Access-Control-Allow-Methods: GET, POST, PUT, DELETE, PATCH, OPTIONS⏎
+Access-Control-Max-Age: 3600⏎
+Access-Control-Allow-Headers: X-One, X-Two⏎
+Content-Length: 0⏎
+⏎
+
+--
+##### 029-cors-origin-echo
+GET /headers HTTP/1.1⏎
+Host: 127.0.0.1:8899⏎
+User-Agent: example-recorder/1.0⏎
+Origin: https://app.example.org⏎
+X-Example: 1⏎
+Connection: close⏎
+⏎
+
+--
+HTTP/1.1 200 OK⏎
+Server: gunicorn⏎
+Date: Mon, 23 Nov 2026 15:16:18 GMT⏎
+Connection: close⏎
+Content-Type: application/json⏎
+Content-Length: 184⏎
+Access-Control-Allow-Origin: https://app.example.org⏎
+Access-Control-Allow-Credentials: true⏎
+⏎
+{
+  "headers": {
+    "Connection": "close",
+    "Host": "127.0.0.1:8899",
+    "Origin": "https://app.example.org",
+    "User-Agent": "example-recorder/1.0",
+    "X-Example": "1"
+  }
+}
+
+--
+##### 030-status-202
+GET /status/202 HTTP/1.1⏎
+Host: 127.0.0.1:8899⏎
+User-Agent: example-recorder/1.0⏎
+X-Example: 1⏎
+Connection: close⏎
+⏎
+
+--
+HTTP/1.1 202 ACCEPTED⏎
+Server: gunicorn⏎
+Date: Mon, 23 Nov 2026 15:16:18 GMT⏎
+Connection: close⏎
+Content-Type: text/html; charset=utf-8⏎
+Access-Control-Allow-Origin: *⏎
+Access-Control-Allow-Credentials: true⏎
+Content-Length: 0⏎
+⏎
+
+--
+##### 031-status-301
+GET /status/301 HTTP/1.1⏎
+Host: 127.0.0.1:8899⏎
+User-Agent: example-recorder/1.0⏎
+X-Example: 1⏎
+Connection: close⏎
+⏎
+
+--
+HTTP/1.1 301 MOVED PERMANENTLY⏎
+Server: gunicorn⏎
+Date: Mon, 23 Nov 2026 15:16:18 GMT⏎
+Connection: close⏎
+location: /redirect/1⏎
+Access-Control-Allow-Origin: *⏎
+Access-Control-Allow-Credentials: true⏎
+Content-Length: 0⏎
+⏎
+
+--
+##### 032-status-302
+GET /status/302 HTTP/1.1⏎
+Host: 127.0.0.1:8899⏎
+User-Agent: example-recorder/1.0⏎
+X-Example: 1⏎
+Connection: close⏎
+⏎
+
+--
+HTTP/1.1 302 FOUND⏎
+Server: gunicorn⏎
+Date: Mon, 23 Nov 2026 15:16:18 GMT⏎
+Connection: close⏎
+location: /redirect/1⏎
+Access-Control-Allow-Origin: *⏎
+Access-Control-Allow-Credentials: true⏎
+Content-Length: 0⏎
+⏎
+
+--
+##### 033-status-303
+GET /status/303 HTTP/1.1⏎
+Host: 127.0.0.1:8899⏎
+User-Agent: example-recorder/1.0⏎
+X-Example: 1⏎
+Connection: close⏎
+⏎
+
+--
+HTTP/1.1 303 SEE OTHER⏎
+Server: gunicorn⏎
+Date: Mon, 23 Nov 2026 15:16:18 GMT⏎
+Connection: close⏎
+location: /redirect/1⏎
+Access-Control-Allow-Origin: *⏎
+Access-Control-Allow-Credentials: true⏎
+Content-Length: 0⏎
+⏎
+
+--
+##### 034-status-305
+GET /status/305 HTTP/1.1⏎
+Host: 127.0.0.1:8899⏎
+User-Agent: example-recorder/1.0⏎
+X-Example: 1⏎
+Connection: close⏎
+⏎
+
+--
+HTTP/1.1 305 USE PROXY⏎
+Server: gunicorn⏎
+Date: Mon, 23 Nov 2026 15:16:18 GMT⏎
+Connection: close⏎
+location: /redirect/1⏎
+Access-Control-Allow-Origin: *⏎
+Access-Control-Allow-Credentials: true⏎
+Content-Length: 0⏎
+⏎
+
+--
+##### 035-status-307
+GET /status/307 HTTP/1.1⏎
+Host: 127.0.0.1:8899⏎
+User-Agent: example-recorder/1.0⏎
+X-Example: 1⏎
+Connection: close⏎
+⏎
+
+--
+HTTP/1.1 307 TEMPORARY REDIRECT⏎
+Server: gunicorn⏎
+Date: Mon, 23 Nov 2026 15:16:18 GMT⏎
+Connection: close⏎
+location: /redirect/1⏎
+Access-Control-Allow-Origin: *⏎
+Access-Control-Allow-Credentials: true⏎
+Content-Length: 0⏎
+⏎
+
+--
+##### 036-status-308
+GET /status/308 HTTP/1.1⏎
+Host: 127.0.0.1:8899⏎
+User-Agent: example-recorder/1.0⏎
+X-Example: 1⏎
+Connection: close⏎
+⏎
+
+--
+HTTP/1.1 308 PERMANENT REDIRECT⏎
+Server: gunicorn⏎
+Date: Mon, 23 Nov 2026 15:16:18 GMT⏎
+Connection: close⏎
+Content-Type: text/html; charset=utf-8⏎
+Access-Control-Allow-Origin: *⏎
+Access-Control-Allow-Credentials: true⏎
+Content-Length: 0⏎
+⏎
+
+--
+##### 037-status-304-put
+PUT /status/304 HTTP/1.1⏎
+Host: 127.0.0.1:8899⏎
+User-Agent: example-recorder/1.0⏎
+X-Example: 1⏎
+Connection: close⏎
+⏎
+
+--
+HTTP/1.1 304 NOT MODIFIED⏎
+Server: gunicorn⏎
+Date: Mon, 23 Nov 2026 15:16:18 GMT⏎
+Connection: close⏎
+Access-Control-Allow-Origin: *⏎
+Access-Control-Allow-Credentials: true⏎
+⏎
+
+--
+##### 038-status-401-post
+POST /status/401 HTTP/1.1⏎
+Host: 127.0.0.1:8899⏎
+User-Agent: example-recorder/1.0⏎
+X-Example: 1⏎
+Connection: close⏎
+⏎
+
+--
+HTTP/1.1 401 UNAUTHORIZED⏎
+Server: gunicorn⏎
+Date: Mon, 23 Nov 2026 15:16:18 GMT⏎
+Connection: close⏎
+WWW-Authenticate: Basic realm="Fake Realm"⏎
+Access-Control-Allow-Origin: *⏎
+Access-Control-Allow-Credentials: true⏎
+Content-Length: 0⏎
+⏎
+
+--
+##### 039-status-402-delete
+DELETE /status/402 HTTP/1.1⏎
+Host: 127.0.0.1:8899⏎
+User-Agent: example-recorder/1.0⏎
+X-Example: 1⏎
+Connection: close⏎
+⏎
+
+--
+HTTP/1.1 402 PAYMENT REQUIRED⏎
+Server: gunicorn⏎
+Date: Mon, 23 Nov 2026 15:16:18 GMT⏎
+Connection: close⏎
+x-more-info: http://vimeo.com/22053820⏎
+Access-Control-Allow-Origin: *⏎
+Access-Control-Allow-Credentials: true⏎
+Content-Length: 17⏎
+⏎
+Fuck you, pay me!
+--
+##### 040-status-406-patch
+PATCH /status/406 HTTP/1.1⏎
+Host: 127.0.0.1:8899⏎
+User-Agent: example-recorder/1.0⏎
+X-Example: 1⏎
+Connection: close⏎
+⏎
+
+--
+HTTP/1.1 406 NOT ACCEPTABLE⏎
+Server: gunicorn⏎
+Date: Mon, 23 Nov 2026 15:16:18 GMT⏎
+Connection: close⏎
+Content-Type: application/json⏎
+Access-Control-Allow-Origin: *⏎
+Access-Control-Allow-Credentials: true⏎
+Content-Length: 142⏎
+⏎
+{"message": "Client did not request a supported media type.", "accept": ["image/webp", "image/svg+xml", "image/jpeg", "image/png", "image/*"]}
+--
+##### 041-status-407-put
+PUT /status/407 HTTP/1.1⏎
+Host: 127.0.0.1:8899⏎
+User-Agent: example-recorder/1.0⏎
+X-Example: 1⏎
+Connection: close⏎
+⏎
+
+--
+HTTP/1.1 407 PROXY AUTHENTICATION REQUIRED⏎
+Server: gunicorn⏎
+Date: Mon, 23 Nov 2026 15:16:18 GMT⏎
+Connection: close⏎
+Access-Control-Allow-Origin: *⏎
+Access-Control-Allow-Credentials: true⏎
+Content-Length: 0⏎
+⏎
+
+--
+##### 042-status-418-delete
+DELETE /status/418 HTTP/1.1⏎
+Host: 127.0.0.1:8899⏎
+User-Agent: example-recorder/1.0⏎
+X-Example: 1⏎
+Connection: close⏎
+⏎
+
+--
+HTTP/1.1 418 I'M A TEAPOT⏎
+Server: gunicorn⏎
+Date: Mon, 23 Nov 2026 15:16:18 GMT⏎
+Connection: close⏎
+x-more-info: http://tools.ietf.org/html/rfc2324⏎
+Access-Control-Allow-Origin: *⏎
+Access-Control-Allow-Credentials: true⏎
+Content-Length: 135⏎
+⏎
+
+    -=[ teapot ]=-
+
+       _...._
+     .'  _ _ `.
+    | ."` ^ `". _,
+    \_;`"---"`|//
+      |       ;/
+      \_     _/
+        `"""`
+
+--
+##### 043-status-209
+GET /status/209 HTTP/1.1⏎
+Host: 127.0.0.1:8899⏎
+User-Agent: example-recorder/1.0⏎
+X-Example: 1⏎
+Connection: close⏎
+⏎
+
+--
+HTTP/1.1 209 UNKNOWN⏎
+Server: gunicorn⏎
+Date: Mon, 23 Nov 2026 15:16:18 GMT⏎
+Connection: close⏎
+Content-Type: text/html; charset=utf-8⏎
+Access-Control-Allow-Origin: *⏎
+Access-Control-Allow-Credentials: true⏎
+Content-Length: 0⏎
+⏎
+
+--
+##### 044-status-499
+GET /status/499 HTTP/1.1⏎
+Host: 127.0.0.1:8899⏎
+User-Agent: example-recorder/1.0⏎
+X-Example: 1⏎
+Connection: close⏎
+⏎
+
+--
+HTTP/1.1 499 UNKNOWN⏎
+Server: gunicorn⏎
+Date: Mon, 23 Nov 2026 15:16:18 GMT⏎
+Connection: close⏎
+Content-Type: text/html; charset=utf-8⏎
+Access-Control-Allow-Origin: *⏎
+Access-Control-Allow-Credentials: true⏎
+Content-Length: 0⏎
+⏎
+
+--
+##### 045-status-weighted-single
+GET /status/203:5 HTTP/1.1⏎
+Host: 127.0.0.1:8899⏎
+User-Agent: example-recorder/1.0⏎
+X-Example: 1⏎
+Connection: close⏎
+⏎
+
+--
+HTTP/1.1 400 BAD REQUEST⏎
+Server: gunicorn⏎
+Date: Mon, 23 Nov 2026 15:16:18 GMT⏎
+Connection: close⏎
+Content-Type: text/plain; charset=utf-8⏎
+Content-Length: 19⏎
+Access-Control-Allow-Origin: *⏎
+Access-Control-Allow-Credentials: true⏎
+⏎
+Invalid status code
+--
+##### 046-status-invalid
+GET /status/twelve HTTP/1.1⏎
+Host: 127.0.0.1:8899⏎
+User-Agent: example-recorder/1.0⏎
+X-Example: 1⏎
+Connection: close⏎
+⏎
+
+--
+HTTP/1.1 400 BAD REQUEST⏎
+Server: gunicorn⏎
+Date: Mon, 23 Nov 2026 15:16:18 GMT⏎
+Connection: close⏎
+Content-Type: text/plain; charset=utf-8⏎
+Content-Length: 19⏎
+Access-Control-Allow-Origin: *⏎
+Access-Control-Allow-Credentials: true⏎
+⏎
+Invalid status code
+--
+##### 047-status-invalid-list
+GET /status/200,x HTTP/1.1⏎
+Host: 127.0.0.1:8899⏎
+User-Agent: example-recorder/1.0⏎
+X-Example: 1⏎
+Connection: close⏎
+⏎
+
+--
+HTTP/1.1 400 BAD REQUEST⏎
+Server: gunicorn⏎
+Date: Mon, 23 Nov 2026 15:16:18 GMT⏎
+Connection: close⏎
+Content-Type: text/plain; charset=utf-8⏎
+Content-Length: 19⏎
+Access-Control-Allow-Origin: *⏎
+Access-Control-Allow-Credentials: true⏎
+⏎
+Invalid status code
+--
+##### 048-redirect-4
+GET /redirect/4 HTTP/1.1⏎
+Host: 127.0.0.1:8899⏎
+User-Agent: example-recorder/1.0⏎
+X-Example: 1⏎
+Connection: close⏎
+⏎
+
+--
+HTTP/1.1 302 FOUND⏎
+Server: gunicorn⏎
+Date: Mon, 23 Nov 2026 15:16:18 GMT⏎
+Connection: close⏎
+Content-Type: text/html; charset=utf-8⏎
+Content-Length: 227⏎
+Location: /relative-redirect/3⏎
+Access-Control-Allow-Origin: *⏎
+Access-Control-Allow-Credentials: true⏎
+⏎
+<!doctype html>
+<html lang=en>
+<title>Redirecting...</title>
+<h1>Redirecting...</h1>
+<p>You should be redirected automatically to the target URL: <a href="/relative-redirect/3">/relative-re…[488]
+--
+##### 049-redirect-6
+GET /redirect/6 HTTP/1.1⏎
+Host: 127.0.0.1:8899⏎
+User-Agent: example-recorder/1.0⏎
+X-Example: 1⏎
+Connection: close⏎
+⏎
+
+--
+HTTP/1.1 302 FOUND⏎
+Server: gunicorn⏎
+Date: Mon, 23 Nov 2026 15:16:18 GMT⏎
+Connection: close⏎
+Content-Type: text/html; charset=utf-8⏎
+Content-Length: 227⏎
+Location: /relative-redirect/5⏎
+Access-Control-Allow-Origin: *⏎
+Access-Control-Allow-Credentials: true⏎
+⏎
+<!doctype html>
+<html lang=en>
+<title>Redirecting...</title>
+<h1>Redirecting...</h1>
+<p>You should be redirected automatically to the target URL: <a href="/relative-redirect/5">/relative-re…[488]
+--
+##### 050-redirect-absolute-query
+GET /redirect/2?absolute=true HTTP/1.1⏎
+Host: 127.0.0.1:8899⏎
+User-Agent: example-recorder/1.0⏎
+X-Example: 1⏎
+Connection: close⏎
+⏎
+
+--
+HTTP/1.1 302 FOUND⏎
+Server: gunicorn⏎
+Date: Mon, 23 Nov 2026 15:16:18 GMT⏎
+Connection: close⏎
+Content-Type: text/html; charset=utf-8⏎
+Content-Length: 269⏎
+Location: http://127.0.0.1:8899/absolute-redirect/1⏎
+Access-Control-Allow-Origin: *⏎
+Access-Control-Allow-Credentials: true⏎
+⏎
+<!doctype html>
+<html lang=en>
+<title>Redirecting...</title>
+<h1>Redirecting...</h1>
+<p>You should be redirected automatically to the target URL: <a href="http://127.0.…[551]
+--
+##### 051-relative-redirect-4
+GET /relative-redirect/4 HTTP/1.1⏎
+Host: 127.0.0.1:8899⏎
+User-Agent: example-recorder/1.0⏎
+X-Example: 1⏎
+Connection: close⏎
+⏎
+
+--
+HTTP/1.1 302 FOUND⏎
+Server: gunicorn⏎
+Date: Mon, 23 Nov 2026 15:16:18 GMT⏎
+Connection: close⏎
+Content-Type: text/html; charset=utf-8⏎
+Content-Length: 0⏎
+Location: /relative-redirect/3⏎
+Access-Control-Allow-Origin: *⏎
+Access-Control-Allow-Credentials: true⏎
+⏎
+
+--
+##### 052-relative-redirect-6
+GET /relative-redirect/6 HTTP/1.1⏎
+Host: 127.0.0.1:8899⏎
+User-Agent: example-recorder/1.0⏎
+X-Example: 1⏎
+Connection: close⏎
+⏎
+
+--
+HTTP/1.1 302 FOUND⏎
+Server: gunicorn⏎
+Date: Mon, 23 Nov 2026 15:16:18 GMT⏎
+Connection: close⏎
+Content-Type: text/html; charset=utf-8⏎
+Content-Length: 0⏎
+Location: /relative-redirect/5⏎
+Access-Control-Allow-Origin: *⏎
+Access-Control-Allow-Credentials: true⏎
+⏎
+
+--
+##### 053-absolute-redirect-4
+GET /absolute-redirect/4 HTTP/1.1⏎
+Host: 127.0.0.1:8899⏎
+User-Agent: example-recorder/1.0⏎
+X-Example: 1⏎
+Connection: close⏎
+⏎
+
+--
+HTTP/1.1 302 FOUND⏎
+Server: gunicorn⏎
+Date: Mon, 23 Nov 2026 15:16:18 GMT⏎
+Connection: close⏎
+Content-Type: text/html; charset=utf-8⏎
+Content-Length: 269⏎
+Location: http://127.0.0.1:8899/absolute-redirect/3⏎
+Access-Control-Allow-Origin: *⏎
+Access-Control-Allow

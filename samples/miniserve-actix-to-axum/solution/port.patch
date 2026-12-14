@@ -1,0 +1,4254 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index eebb976..9a92909 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -8,6 +8,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
+ <!-- next-header -->
+ 
+ ## [Unreleased] - ReleaseDate
++- Port from actix-web to axum and hyper 1
++  - A TLS certificate and key that do not belong together are now rejected at startup
++    rather than on the first request, as rustls checks them against each other
+ 
+ ## [0.27.1] - 2024-03-16
+ - Add `Add file and folder symbols` [#1365](https://github.com/svenstaro/miniserve/pull/1365) (thanks @chaibiq)
+diff --git a/Cargo.toml b/Cargo.toml
+index e799fd5..e890349 100644
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -19,12 +19,12 @@ panic = 'abort'
+ strip = true
+ 
+ [dependencies]
+-actix-files = "0.6.5"
+-actix-multipart = "0.6"
+-actix-web = { version = "4", features = ["macros", "compress-brotli", "compress-gzip", "compress-zstd"], default-features = false }
+-actix-web-httpauth = "0.8"
+ alphanumeric-sort = "1"
+ anyhow = "1"
++axum = { version = "=0.7.9", features = ["macros"] }
++axum-server = "=0.7.1"
++base64 = "=0.22.1"
++bytes = "=1.9.0"
+ bytesize = "1"
+ chrono = "0.4"
+ chrono-humanize = "0.2"
+@@ -34,30 +34,46 @@ clap_mangen = "0.2"
+ colored = "2"
+ comrak = { version = "0.21", default-features = false }
+ fast_qr = { version = "0.12", features = ["svg"] }
+-futures = "0.3"
++futures-util = "=0.3.31"
+ grass = { version = "0.13", features = ["macro"] }
+ hex = "0.4"
+-http = "0.2"
++# `http` 1.x, aliased because the integration tests still speak `http` 0.2 through
++# reqwest 0.11 and both majors have to coexist in one lockfile.
++http1 = { package = "http", version = "=1.2.0" }
++http-body = "=1.0.1"
++http-range = "0.1.5"
+ httparse = "1"
++httpdate = "=1.0.3"
+ if-addrs = "0.11"
+ libflate = "2"
+ log = "0.4"
+ maud = "0.25"
+ mime = "0.3"
++# 2.0.5 remaps `.js`, `.jsx`, `.ics` and `.jfif` and teaches ~25 new extensions;
++# that is directly observable in Content-Type, so the guess table is pinned.
++mime_guess = "=2.0.4"
++# Multipart parsing on its own, rather than through `axum::extract::Multipart`, so that
++# a malformed upload can be reported in miniserve's own words.
++multer = "=3.1.0"
+ nanoid = "0.4"
+ percent-encoding = "2"
+ port_check = "0.1"
+ regex = "1"
+-rustls = { version = "0.20", optional = true }
+-rustls-pemfile = { version = "1.0", optional = true }
++rustls = { version = "=0.23.20", features = ["ring", "std", "logging", "tls12"], default-features = false, optional = true }
++rustls-pemfile = { version = "=2.2.0", optional = true }
+ serde = { version = "1", features = ["derive"] }
++serde_urlencoded = "=0.7.1"
+ sha2 = "0.10"
+ simplelog = "0.12"
+ socket2 = "0.5"
+ strum = { version = "0.26", features = ["derive"] }
+ tar = "0.4"
+ thiserror = "1"
+-tokio = { version = "1.35.1", features = ["fs"] }
++tokio = { version = "=1.36.0", features = ["fs", "rt-multi-thread", "net", "macros", "sync", "time"] }
++tokio-stream = "=0.1.17"
++tokio-util = { version = "=0.7.13", features = ["io"] }
++tower = { version = "=0.5.2", features = ["util"] }
++tower-http = { version = "=0.6.2", features = ["compression-br", "compression-gzip", "compression-zstd", "compression-deflate"] }
+ zip = { version = "0.6.5", default-features = false }
+ 
+ [features]
+@@ -66,11 +82,14 @@ default = ["tls"]
+ # See also https://github.com/briansmith/ring/issues/1182
+ # and https://github.com/briansmith/ring/issues/562
+ # and https://github.com/briansmith/ring/issues/1367
+-tls = ["rustls", "rustls-pemfile", "actix-web/rustls"]
++tls = ["rustls", "rustls-pemfile", "axum-server/tls-rustls-no-provider"]
+ 
+ [dev-dependencies]
+ assert_cmd = "2"
+ assert_fs = "1"
++# The integration tests talk to the server through reqwest 0.11, whose public API is
++# built on `http` 0.2, so the test-side status codes have to come from that major.
++http = "0.2"
+ predicates = "3"
+ pretty_assertions = "1.2"
+ regex = "1"
+diff --git a/README.md b/README.md
+index e9e7ef0..ba76069 100644
+--- a/README.md
++++ b/README.md
+@@ -103,7 +103,7 @@ Some mobile browsers like Firefox on Android will offer to open the camera app w
+ - Just works: Correct MIME types handling out of the box
+ - Single binary drop-in with no extra dependencies required
+ - Authentication support with username and password (and hashed password)
+-- Mega fast and highly parallel (thanks to [Rust](https://www.rust-lang.org/) and [Actix](https://actix.rs/))
++- Mega fast and highly parallel (thanks to [Rust](https://www.rust-lang.org/) and [axum](https://github.com/tokio-rs/axum))
+ - Folder download (compressed on the fly as `.tar.gz` or `.zip`)
+ - File uploading
+ - Directory creation
+diff --git a/src/args.rs b/src/args.rs
+index 3fb0ede..0955832 100644
+--- a/src/args.rs
++++ b/src/args.rs
+@@ -1,8 +1,8 @@
+ use std::net::IpAddr;
+ use std::path::PathBuf;
+ 
++use axum::http::header::{HeaderMap, HeaderName, HeaderValue};
+ use clap::{Parser, ValueEnum, ValueHint};
+-use http::header::{HeaderMap, HeaderName, HeaderValue};
+ 
+ use crate::auth;
+ use crate::listing::{SortingMethod, SortingOrder};
+diff --git a/src/auth.rs b/src/auth.rs
+index ef16b0c..efdd98c 100644
+--- a/src/auth.rs
++++ b/src/auth.rs
+@@ -1,8 +1,13 @@
+-use actix_web::{dev::ServiceRequest, HttpMessage};
+-use actix_web_httpauth::extractors::basic::BasicAuth;
++use axum::{
++    extract::{Request, State},
++    http::{header, HeaderValue, StatusCode},
++    middleware::Next,
++    response::{IntoResponse, Response},
++};
++use base64::engine::{general_purpose::STANDARD as BASE64, Engine as _};
+ use sha2::{Digest, Sha256, Sha512};
+ 
+-use crate::errors::RuntimeError;
++use crate::{config::MiniserveConfigRef, errors::RuntimeError};
+ 
+ #[derive(Clone, Debug)]
+ /// HTTP Basic authentication parameters
+@@ -11,12 +16,29 @@ pub struct BasicAuthParams {
+     pub password: String,
+ }
+ 
+-impl From<BasicAuth> for BasicAuthParams {
+-    fn from(auth: BasicAuth) -> Self {
+-        Self {
+-            username: auth.user_id().to_string(),
+-            password: auth.password().unwrap_or_default().to_string(),
+-        }
++impl BasicAuthParams {
++    /// Extracts the credentials from an `Authorization` header value.
++    ///
++    /// Returns `None` whenever the header is not a well-formed `Basic` credential,
++    /// which the caller reports differently from a credential that simply does not
++    /// match: an unusable header earns a bare challenge, a wrong password earns an
++    /// error page.
++    ///
++    /// The scheme is spelled exactly, separated by exactly one space, and what follows
++    /// is decoded as it stands. Nothing here is lenient about whitespace: a second
++    /// space belongs to the credential, and a credential with a space in it is not
++    /// base64.
++    fn from_header(value: &HeaderValue) -> Option<Self> {
++        let value = value.to_str().ok()?;
++        let encoded = value.strip_prefix("Basic ")?;
++        let decoded = BASE64.decode(encoded).ok()?;
++        let decoded = String::from_utf8(decoded).ok()?;
++        let (username, password) = decoded.split_once(':')?;
++
++        Some(Self {
++            username: username.to_string(),
++            password: password.to_string(),
++        })
+     }
+ }
+ 
+@@ -69,24 +91,50 @@ pub fn get_hash<T: Digest>(text: &str) -> Vec<u8> {
+     hasher.finalize().to_vec()
+ }
+ 
++#[derive(Clone)]
+ pub struct CurrentUser {
+     pub name: String,
+ }
+ 
++/// Requires HTTP basic authentication on everything within its reach.
++///
++/// A request whose `Authorization` header cannot be read as `Basic` credentials is
++/// answered with a bare challenge and no body; credentials that are readable but do
++/// not match earn the themed "invalid credentials" page. The authenticated user name
++/// is put in the request extensions so the listing can show it.
++///
++/// What is within reach is [`crate::dispatch::needs_auth`]'s to say, so that the one
++/// place that knows which paths mean what also decides which of them are protected.
+ pub async fn handle_auth(
+-    req: ServiceRequest,
+-    cred: BasicAuth,
+-) -> actix_web::Result<ServiceRequest, (actix_web::Error, ServiceRequest)> {
+-    let required_auth = &req.app_data::<crate::MiniserveConfig>().unwrap().auth;
++    State(conf): State<MiniserveConfigRef>,
++    mut req: Request,
++    next: Next,
++) -> Response {
++    if !crate::dispatch::needs_auth(&conf, req.method(), req.uri().path()) {
++        return next.run(req).await;
++    }
++
++    let credentials = req
++        .headers()
++        .get(header::AUTHORIZATION)
++        .and_then(BasicAuthParams::from_header);
++
++    let Some(credentials) = credentials else {
++        return (
++            StatusCode::UNAUTHORIZED,
++            [(header::WWW_AUTHENTICATE, HeaderValue::from_static("Basic"))],
++        )
++            .into_response();
++    };
+ 
+     req.extensions_mut().insert(CurrentUser {
+-        name: cred.user_id().to_string(),
++        name: credentials.username.clone(),
+     });
+ 
+-    if match_auth(&cred.into(), required_auth) {
+-        Ok(req)
++    if match_auth(&credentials, &conf.auth) {
++        next.run(req).await
+     } else {
+-        Err((RuntimeError::InvalidHttpCredentials.into(), req))
++        RuntimeError::InvalidHttpCredentials.into_response()
+     }
+ }
+ 
+diff --git a/src/compress.rs b/src/compress.rs
+new file mode 100644
+index 0000000..2a34dcc
+--- /dev/null
++++ b/src/compress.rs
+@@ -0,0 +1,616 @@
++//! Content negotiation for `--compress-response`.
++//!
++//! Choosing the encoding is kept separate from applying it. The choice is a reading of
++//! `Accept-Encoding` and lives here; the compressing itself is [`tower_http`]'s, driven
++//! by the token this module picked.
++
++use std::str::FromStr;
++
++use http_body::Body as _;
++use tower::ServiceExt as _;
++
++use axum::{
++    extract::Request,
++    http::{header, HeaderValue, StatusCode},
++    response::{IntoResponse, Response},
++};
++
++/// The encodings miniserve can produce, in the order it prefers them.
++///
++/// The order is the tie-break for equal quality: a client that says `gzip, br`
++/// without weighting either gets brotli.
++#[derive(Clone, Copy, PartialEq, Eq, Debug)]
++pub enum Encoding {
++    Brotli,
++    Zstd,
++    Gzip,
++    Deflate,
++}
++
++impl Encoding {
++    /// Every encoding, most preferred first.
++    const ALL: [Self; 4] = [Self::Brotli, Self::Zstd, Self::Gzip, Self::Deflate];
++
++    /// The token this encoding is named by in `Accept-Encoding`.
++    fn token(self) -> &'static str {
++        match self {
++            Self::Brotli => "br",
++            Self::Zstd => "zstd",
++            Self::Gzip => "gzip",
++            Self::Deflate => "deflate",
++        }
++    }
++
++    fn from_token(token: &str) -> Option<Self> {
++        Self::ALL
++            .into_iter()
++            .find(|encoding| token.eq_ignore_ascii_case(encoding.token()))
++    }
++
++    /// How far down [`Self::ALL`] this encoding sits: lower is preferred.
++    fn rank(self) -> usize {
++        Self::ALL
++            .into_iter()
++            .position(|encoding| encoding == self)
++            .expect("every encoding is in ALL")
++    }
++
++    /// How hard to compress.
++    ///
++    /// These are miniserve's own settings rather than any library's defaults, because
++    /// they decide what a client actually receives: the same body at two settings is two
++    /// different responses. They are low on purpose — a file server compresses as it
++    /// sends, so a setting that spends noticeably longer to save a few percent is paid
++    /// for on every request.
++    ///
++    /// The two families are not on one scale. `gzip` and `deflate` are the same
++    /// algorithm and take 1–9, where 1 is already most of the saving; brotli takes 0–11
++    /// and is a different curve, where the low end is weaker than gzip's and 3 is the
++    /// first setting that beats it. `zstd`'s own default of 3 sits in the same place.
++    fn quality(self) -> tower_http::CompressionLevel {
++        tower_http::CompressionLevel::Precise(match self {
++            Self::Gzip | Self::Deflate => 1,
++            Self::Brotli | Self::Zstd => 3,
++        })
++    }
++}
++
++/// What `Accept-Encoding` asked for.
++#[derive(PartialEq, Eq, Debug)]
++enum Choice {
++    /// Send the body as it is.
++    Identity,
++    /// Compress the body with this.
++    Encode(Encoding),
++    /// The client ruled out everything, including sending the body unchanged.
++    Nothing,
++}
++
++/// A quality value, in thousandths so that `q=0.001` is representable exactly.
++type Quality = u16;
++
++const MAX_QUALITY: Quality = 1000;
++
++/// Reads `Accept-Encoding` and decides what to do with the body.
++///
++/// A header that cannot be parsed is treated as no header at all: a client that
++/// mis-states its preferences is served the body unchanged rather than refused.
++fn choose(header: Option<&HeaderValue>) -> Choice {
++    let Some(value) = header.and_then(|value| value.to_str().ok()) else {
++        return Choice::Identity;
++    };
++
++    let mut best: Option<(Encoding, Quality)> = None;
++    // How acceptable the client said sending the body unchanged would be. Only what it
++    // said: an encoding is what a client asking for one wants, and no encoding enters the
++    // comparison unless it was asked for by name.
++    let mut identity: Option<Quality> = None;
++    let mut wildcard: Option<Quality> = None;
++
++    for item in value.split(',') {
++        let item = item.trim();
++        // A stray comma is an empty item, and empty items are not preferences.
++        if item.is_empty() {
++            continue;
++        }
++
++        // An item that does not parse is dropped on its own rather than taking the list
++        // with it: a client that weighs one encoding unintelligibly has still said what
++        // it thinks of the others.
++        let Some((token, quality)) = parse_item(item) else {
++            continue;
++        };
++
++        if token == "*" {
++            wildcard = Some(wildcard.map_or(quality, |q: Quality| q.max(quality)));
++        } else if token.eq_ignore_ascii_case("identity") {
++            identity = Some(identity.map_or(quality, |q: Quality| q.max(quality)));
++        } else if let Some(encoding) = Encoding::from_token(token) {
++            // Better quality wins outright. Equal quality is settled by our own
++            // preference: where in the list a client happened to name an encoding says
++            // nothing about wanting it more, so `gzip, br` and `br, gzip` both mean
++            // brotli.
++            let displaces = match best {
++                None => true,
++                Some((found, found_quality)) => {
++                    quality > found_quality
++                        || (quality == found_quality && encoding.rank() < found.rank())
++                }
++            };
++            if displaces {
++                best = Some((encoding, quality));
++            }
++        }
++        // An encoding we cannot produce is not a preference we can act on.
++    }
++
++    // An encoding the client ruled out is not something to send it.
++    let best = best.filter(|&(_, quality)| quality > 0);
++
++    // A named encoding wins unless the client said it would rather have the body
++    // unchanged, which it can only say by naming `identity` and weighing it higher. A tie
++    // goes to compressing: a client that thinks as well of an encoding as of no encoding
++    // at all is asking for it.
++    if let Some((encoding, quality)) = best {
++        if quality >= identity.unwrap_or(0) {
++            return Choice::Encode(encoding);
++        }
++    }
++
++    // Nothing is going to be encoded, so what is left is whether the body can be sent as
++    // it is. Either `identity` or a wildcard allowing it is enough — a client that ruled
++    // identity out by name and then allowed everything has allowed this too — and a
++    // client that mentioned neither has ruled out nothing.
++    match identity.into_iter().chain(wildcard).max() {
++        Some(0) => Choice::Nothing,
++        Some(_) | None => Choice::Identity,
++    }
++}
++
++/// Splits one `Accept-Encoding` element into what it names and how much it wants it.
++///
++/// A quality is the last thing in an element or it is not a quality at all, which is why
++/// the split is from the right. Anything else in that position — a second parameter, or
++/// one that is not a quality — leaves the element unweighted and taken whole, and an
++/// element whose name is the whole of `gzip;level=9` names no encoding this server has
++/// heard of. Only an unreadable quality returns `None`.
++fn parse_item(item: &str) -> Option<(&str, Quality)> {
++    let Some((name, parameter)) = item.rsplit_once(';') else {
++        return Some((item, MAX_QUALITY));
++    };
++
++    let parameter = parameter.trim_start();
++    let value = parameter
++        .strip_prefix("q=")
++        .or_else(|| parameter.strip_prefix("Q="));
++
++    match value {
++        Some(value) => Some((name.trim_end(), parse_quality(value)?)),
++        None => Some((item, MAX_QUALITY)),
++    }
++}
++
++/// Parses a quality value: a number from zero to one, to three decimal places.
++///
++/// Read as a number rather than matched against the grammar for one, which is what makes
++/// `.5` and `1e0` qualities and `2`, `-1` and `inf` not. Three places is all the precision
++/// there is, and the five characters that holds — `0.123` — is the whole of the limit:
++/// `0.5000` says nothing `0.500` does not and is refused for saying it at length.
++///
++/// Scaling to thousandths truncates, so a quality is worth what a client can distinguish
++/// rather than what it wrote: within one thousandth, two spellings are one preference.
++fn parse_quality(value: &str) -> Option<Quality> {
++    if value.len() > 5 {
++        return None;
++    }
++
++    let quality: f32 = value.parse().ok()?;
++    if !(0.0..=1.0).contains(&quality) {
++        return None;
++    }
++
++    Some((quality * f32::from(MAX_QUALITY)) as Quality)
++}
++
++/// The refusal for a client that will not accept the body in any form we can send it.
++///
++/// The body lists what was on offer, and it is sent as bytes with no stated type: what it
++/// says is meant for whoever reads the exchange, and calling it text would be claiming a
++/// client should render an error page it has just said it cannot accept.
++fn not_acceptable() -> Response {
++    (
++        StatusCode::NOT_ACCEPTABLE,
++        // Spelled as the header name is, rather than lower-cased, because this is the
++        // one place the value is written out rather than derived.
++        [(header::VARY, HeaderValue::from_static("Accept-Encoding"))],
++        axum::body::Body::from("br, gzip, deflate, zstd"),
++    )
++        .into_response()
++}
++
++/// Negotiates the response encoding and applies it.
++///
++/// Deciding is miniserve's and compressing is [`tower_http`]'s, and they meet here
++/// because the decision settles how the compressing is done as well as whether: each
++/// encoding has its own [quality](Encoding::quality), and a compressor is built for the
++/// one encoding this request settled on. The chosen token is written back into
++/// `Accept-Encoding` so that the compressor has nothing left to choose between, which
++/// keeps the preference order in one place — this module.
++///
++/// Without `--compress-response` there is nothing to negotiate, and a request that
++/// arrives asking for compression is treated as one that did not ask: the header is
++/// dropped rather than answered, so a client is never refused over an encoding this
++/// server was not going to apply either way.
++pub async fn negotiate_layer(
++    axum::extract::State(conf): axum::extract::State<crate::MiniserveConfigRef>,
++    mut req: Request,
++    next: axum::middleware::Next,
++) -> Response {
++    // Whether the client said anything about encodings, which is not the same as anything
++    // this server can act on: a client that named only encodings nobody has heard of has
++    // still raised the subject, and is still owed an answer about what it got.
++    let asked = req.headers().contains_key(header::ACCEPT_ENCODING);
++
++    let head = req.method() == axum::http::Method::HEAD;
++
++    let choice = if conf.compress_response {
++        choose(req.headers().get(header::ACCEPT_ENCODING))
++    } else {
++        Choice::Identity
++    };
++
++    let mut res = match choice {
++        Choice::Nothing => return not_acceptable(),
++        Choice::Identity => {
++            req.headers_mut().remove(header::ACCEPT_ENCODING);
++            next.run(req).await
++        }
++        Choice::Encode(encoding) => {
++            req.headers_mut().insert(
++                header::ACCEPT_ENCODING,
++                HeaderValue::from_static(encoding.token()),
++            );
++
++            let compressed = tower_http::compression::Compression::new(next)
++                .compress_when(Compressible)
++                .quality(encoding.quality())
++                .oneshot(req)
++                .await;
++
++            match compressed {
++                Ok(res) => res.map(axum::body::Body::new),
++                // `Next` reports `Infallible`, and compressing does not add a way to
++                // fail: what a compressor cannot do shows up while the body is being
++                // read, as an error on the body itself.
++                Err(err) => match err {},
++            }
++        }
++    };
++
++    // A body that went out as stored is reported as such, but only to a client that asked
++    // about encodings: to one that never raised the subject, naming the encoding it did not
++    // get would be an answer to nothing.
++    if asked && res.extensions().get::<Verbatim>().is_some() {
++        res.headers_mut().insert(
++            header::CONTENT_ENCODING,
++            HeaderValue::from_static("identity"),
++        );
++    }
++
++    // Now that the compressing layer has read the response and passed on, the range it
++    // could not serve can be stated without being mistaken for one it did.
++    if let Some(&Unsatisfiable(len)) = res.extensions().get::<Unsatisfiable>() {
++        res.headers_mut().insert(
++            header::CONTENT_RANGE,
++            HeaderValue::from_str(&format!("bytes */{len}"))
++                .expect("a byte count is always a valid header value"),
++        );
++    }
++
++    if matches!(choice, Choice::Encode(_)) {
++        // Compressing a body does not stop the file behind it from being seekable, and
++        // a client that asks for a range still gets one.
++        if res.extensions().get::<Seekable>().is_some() {
++            res.headers_mut()
++                .insert(header::ACCEPT_RANGES, HeaderValue::from_static("bytes"));
++        }
++    } else {
++        // The layer inside announces that it varies on `Accept-Encoding` whenever it
++        // *considered* compressing, which is not the same as having done it. A response
++        // that went out as it was stored does not vary on anything, so the announcement
++        // is withdrawn — while leaving alone any other value that got there some other
++        // way, such as an operator's own `--header`.
++        drop_vary_on_accept_encoding(res.headers_mut());
++    }
++
++    // A `HEAD` describes a body without sending one. The body is carried this far so that
++    // everything above could read it — its length, its type, how it would have been
++    // encoded — and here, where nothing is left to read it, it comes off. Doing it here
++    // rather than leaving it to the HTTP layer is what makes the answer the same over both
++    // HTTP versions: the older one knows to skip a body it was told not to send, and the
++    // newer one has no such rule and would put the bytes on the wire.
++    //
++    // What the body would have been framed as has to be said before it goes, because after
++    // it is gone there is nothing left to say it. A body of known size would have had its
++    // length filled in on the way out, so it is filled in here instead; one of unknown size
++    // would have been sent in chunks, and the answer already says so.
++    if head {
++        let (mut parts, body) = res.into_parts();
++
++        if let (None, Some(len)) = (
++            parts.headers.get(header::CONTENT_LENGTH),
++            body.size_hint().exact(),
++        ) {
++            parts.headers.insert(
++                header::CONTENT_LENGTH,
++                HeaderValue::from_str(&len.to_string())
++                    .expect("a byte count is always a valid header value"),
++            );
++        }
++
++        drop(body);
++        res = Response::from_parts(parts, axum::body::Body::new(crate::file_response::NoBody));
++    }
++
++    res
++}
++
++/// Removes `accept-encoding` from `vary`, keeping every other value it lists.
++fn drop_vary_on_accept_encoding(headers: &mut header::HeaderMap) {
++    let kept: Vec<HeaderValue> = headers
++        .get_all(header::VARY)
++        .into_iter()
++        .filter(|value| {
++            !value
++                .to_str()
++                .map(|value| value.trim().eq_ignore_ascii_case("accept-encoding"))
++                .unwrap_or(false)
++        })
++        .cloned()
++        .collect();
++
++    headers.remove(header::VARY);
++    for value in kept {
++        headers.append(header::VARY, value);
++    }
++}
++
++/// Marks a response whose body is a file, and so can be asked for by the byte.
++#[derive(Clone, Copy)]
++pub struct Seekable;
++
++/// Marks a response whose body went out exactly as it is stored.
++///
++/// A range is an offset into the stored bytes, so it cannot be re-encoded on the way out
++/// and is not: what this marks is the fact, which [`negotiate_layer`] turns into the
++/// `identity` a client that asked about encodings is owed.
++#[derive(Clone, Copy)]
++pub struct Verbatim;
++
++/// A range that could not be met, carrying the length that could not meet it.
++///
++/// The `Content-Range` this becomes is written by [`negotiate_layer`], outside the
++/// compressing layer, because that layer reads `Content-Range` as "this body is a range
++/// transfer" and leaves any response carrying one untouched. This body is not a range
++/// transfer: it is an error page, and it is compressed like every other error page.
++#[derive(Clone, Copy)]
++pub struct Unsatisfiable(pub u64);
++
++/// Whether a response should be compressed at all.
++///
++/// Images and video are already compressed by their own formats, and running them
++/// through a general-purpose compressor costs time to produce a slightly larger body.
++/// An empty body has nothing to compress, and saying otherwise would replace a
++/// `content-length: 0` with a chunked body carrying a compressor's header.
++#[derive(Clone, Copy)]
++pub struct Compressible;
++
++impl tower_http::compression::Predicate for Compressible {
++    fn should_compress<B>(&self, res: &axum::http::Response<B>) -> bool
++    where
++        B: http_body::Body,
++    {
++        // Nothing to compress, and saying how it would have been compressed would be a
++        // claim about a body that is not there. This is what keeps a `304` — which
++        // describes a body without sending one — from being encoded or varied on, and an
++        // empty file from being answered with the gzip framing of nothing.
++        //
++        // The declared length is consulted as well as the body's own account of itself,
++        // because a file is read as a stream and a stream of no bytes does not know yet
++        // that it is empty.
++        let declared = res
++            .headers()
++            .get(header::CONTENT_LENGTH)
++            .and_then(|value| value.to_str().ok())
++            .and_then(|value| value.parse::<u64>().ok());
++
++        if declared == Some(0)
++            || res.body().is_end_stream()
++            || res.body().size_hint().exact() == Some(0)
++        {
++            return false;
++        }
++
++        let content_type = res
++            .headers()
++            .get(header::CONTENT_TYPE)
++            .and_then(|value| value.to_str().ok())
++            .and_then(|value| mime::Mime::from_str(value).ok());
++
++        match content_type {
++            Some(mime) => !matches!(mime.type_().as_str(), "image" | "video"),
++            // A body with no stated type is still a body.
++            None => true,
++        }
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    use pretty_assertions::assert_eq;
++    use rstest::rstest;
++
++    use Choice::{Encode, Identity, Nothing};
++    use Encoding::{Brotli, Deflate, Gzip, Zstd};
++
++    #[rstest]
++    // Nothing asked for, nothing done.
++    #[case(None, Identity)]
++    #[case(Some(""), Identity)]
++    #[case(Some("identity"), Identity)]
++    // A named encoding is honoured, whatever else is in the list.
++    #[case(Some("gzip"), Encode(Gzip))]
++    #[case(Some("GZIP"), Encode(Gzip))]
++    #[case(Some("Br"), Encode(Brotli))]
++    #[case(Some("zstd"), Encode(Zstd))]
++    #[case(Some("deflate"), Encode(Deflate))]
++    // Equal quality is settled by our own preference, not by the header's order.
++    #[case(Some("gzip, br"), Encode(Brotli))]
++    #[case(Some("br, gzip"), Encode(Brotli))]
++    #[case(Some("gzip, zstd"), Encode(Zstd))]
++    #[case(Some("zstd, gzip"), Encode(Zstd))]
++    #[case(Some("gzip, deflate"), Encode(Gzip))]
++    #[case(Some("deflate, gzip"), Encode(Gzip))]
++    #[case(Some("gzip, deflate, zstd"), Encode(Zstd))]
++    #[case(Some("deflate, zstd, gzip, br"), Encode(Brotli))]
++    // An explicit quality overrides the preference.
++    #[case(Some("br;q=0.1, gzip;q=0.9"), Encode(Gzip))]
++    #[case(Some("br;q=0.4, zstd;q=0.5"), Encode(Zstd))]
++    #[case(Some("deflate;q=1, br;q=0.9"), Encode(Deflate))]
++    #[case(Some("gzip;q=0.5, br;q=0.9, deflate;q=0.1"), Encode(Brotli))]
++    // Identity competes only where it is named, and only against a lower quality: a tie
++    // goes to the encoding.
++    #[case(Some("gzip;q=0.5, identity;q=0.9"), Identity)]
++    #[case(Some("gzip;q=0.5, identity"), Identity)]
++    #[case(Some("gzip;q=0.9, identity;q=0.5"), Encode(Gzip))]
++    #[case(Some("gzip;q=1, identity;q=1"), Encode(Gzip))]
++    #[case(Some("gzip;q=0.5, identity;q=0.5"), Encode(Gzip))]
++    #[case(Some("identity, gzip"), Encode(Gzip))]
++    #[case(Some("identity;q=0.9, gzip;q=0.9"), Encode(Gzip))]
++    #[case(Some("br;q=0.5, gzip;q=0.5, identity;q=0.7"), Identity)]
++    #[case(Some("br;q=0.5, gzip;q=0.5, identity;q=0.4"), Encode(Brotli))]
++    #[case(Some("br;q=0.2, gzip;q=0.5, identity;q=0.3"), Encode(Gzip))]
++    #[case(Some("identity;q=0.001, gzip;q=0.001"), Encode(Gzip))]
++    #[case(Some("identity;q=0, br"), Encode(Brotli))]
++    #[case(Some("gzip;q=0, deflate"), Encode(Deflate))]
++    #[case(Some("*;q=0, gzip"), Encode(Gzip))]
++    // A wildcard speaks only for sending the body unchanged: it never names an encoding,
++    // and it never outweighs one.
++    #[case(Some("*"), Identity)]
++    #[case(Some("*;q=1"), Identity)]
++    #[case(Some("*;q=0.5"), Identity)]
++    #[case(Some("gzip, *"), Encode(Gzip))]
++    #[case(Some("gzip;q=0.5, *;q=0.9"), Encode(Gzip))]
++    #[case(Some("gzip;q=0.5, *"), Encode(Gzip))]
++    // Ruled out by name and then allowed by the wildcard, which is still allowed.
++    #[case(Some("*;q=1, identity;q=0"), Identity)]
++    #[case(Some("identity;q=0, *;q=1"), Identity)]
++    #[case(Some("gzip;q=0.5, *;q=1, identity;q=0"), Encode(Gzip))]
++    // An encoding we do not produce is not a preference.
++    #[case(Some("bogustoken"), Identity)]
++    #[case(Some("x-gzip"), Identity)]
++    #[case(Some("gzip;q=0"), Identity)]
++    // Nothing at all is acceptable.
++    #[case(Some("identity;q=0"), Nothing)]
++    #[case(Some("*;q=0"), Nothing)]
++    #[case(Some("identity;q=0, gzip;q=0"), Nothing)]
++    #[case(Some("gzip;q=0, identity;q=0"), Nothing)]
++    #[case(Some("identity;q=0, *;q=0"), Nothing)]
++    #[case(Some("bogustoken;q=1, identity;q=0"), Nothing)]
++    // An explicit identity outweighs a wildcard.
++    #[case(Some("*;q=0, identity;q=1"), Identity)]
++    // Whitespace and empty items are tolerated.
++    #[case(Some("gzip,,br"), Encode(Brotli))]
++    #[case(Some(",gzip"), Encode(Gzip))]
++    #[case(Some("  gzip  "), Encode(Gzip))]
++    #[case(Some("gzip ;q=0.9"), Encode(Gzip))]
++    #[case(Some("gzip; q=0.9"), Encode(Gzip))]
++    #[case(Some("gzip;  q=0.9"), Encode(Gzip))]
++    #[case(Some("gzip;Q=0.9"), Encode(Gzip))]
++    #[case(Some("gzip;q=0.001"), Encode(Gzip))]
++    // A quality is a number, read as one. Three places is the limit, and five characters
++    // is what three places takes.
++    #[case(Some("gzip;q=.5"), Encode(Gzip))]
++    #[case(Some("gzip;q=1e0"), Encode(Gzip))]
++    #[case(Some("gzip;q=+0.5"), Encode(Gzip))]
++    #[case(Some("gzip;q=00.5"), Encode(Gzip))]
++    #[case(Some("gzip;q=001"), Encode(Gzip))]
++    #[case(Some("gzip;q=1."), Encode(Gzip))]
++    #[case(Some("gzip;q=0.999"), Encode(Gzip))]
++    // A quality worth nothing rules its encoding out, whatever it was spelled as.
++    #[case(Some("gzip;q=0"), Identity)]
++    #[case(Some("gzip;q=0.000"), Identity)]
++    #[case(Some("gzip;q=0."), Identity)]
++    #[case(Some("gzip;q=-0.0"), Identity)]
++    // An unreadable element is dropped, and the rest of the list is still read.
++    #[case(Some("gzip, br;q=2"), Encode(Gzip))]
++    #[case(Some("br;q=2, gzip"), Encode(Gzip))]
++    #[case(Some("gzip;q=2, br"), Encode(Brotli))]
++    #[case(Some("gzip, br;q=abc"), Encode(Gzip))]
++    #[case(Some("gzip, br;q="), Encode(Gzip))]
++    #[case(Some("gzip, br;q=0.0001"), Encode(Gzip))]
++    #[case(Some("gzip;level=9, br"), Encode(Brotli))]
++    #[case(Some("/////, gzip"), Encode(Gzip))]
++    #[case(Some("bogustoken;q=1, gzip;q=0.5"), Encode(Gzip))]
++    // Nothing readable in the list at all, so nothing is encoded.
++    #[case(Some("gzip;q=0.0001"), Identity)]
++    #[case(Some("gzip;q=1.0000"), Identity)]
++    #[case(Some("gzip;q=2"), Identity)]
++    #[case(Some("gzip;q=-1"), Identity)]
++    #[case(Some("gzip;q="), Identity)]
++    #[case(Some("gzip;q= 0.5"), Identity)]
++    #[case(Some("gzip;q=inf"), Identity)]
++    #[case(Some("gzip;q=nan"), Identity)]
++    #[case(Some("/////"), Identity)]
++    // A quality is the last thing in an element or it is not one, so anything else in
++    // that position leaves an element naming an encoding nobody has heard of.
++    #[case(Some("gzip;;q=1"), Identity)]
++    #[case(Some("gzip;"), Identity)]
++    #[case(Some("gzip;q"), Identity)]
++    #[case(Some("gzip;=1"), Identity)]
++    #[case(Some("gzip;level=9"), Identity)]
++    #[case(Some("gzip;a=b;q=0.5"), Identity)]
++    #[case(Some("gzip;q=0.5;a=b"), Identity)]
++    #[case(Some("gzip;q=0.5;q=0.9"), Identity)]
++    fn negotiation(#[case] header: Option<&str>, #[case] expected: Choice) {
++        let value = header.map(|h| HeaderValue::from_str(h).expect("test header is sendable"));
++        assert_eq!(choose(value.as_ref()), expected);
++    }
++
++    #[rstest]
++    #[case("0", Some(0))]
++    #[case("1", Some(1000))]
++    #[case("1.0", Some(1000))]
++    #[case("1.00", Some(1000))]
++    #[case("1.000", Some(1000))]
++    #[case("0.5", Some(500))]
++    #[case("0.500", Some(500))]
++    #[case("0.001", Some(1))]
++    #[case("0.0", Some(0))]
++    #[case(".5", Some(500))]
++    #[case("1e0", Some(1000))]
++    #[case("5e-1", Some(500))]
++    #[case("+0.5", Some(500))]
++    #[case("00.5", Some(500))]
++    #[case("001", Some(1000))]
++    #[case("1.", Some(1000))]
++    #[case("0.", Some(0))]
++    #[case("-0.0", Some(0))]
++    #[case("1.001", None)]
++    #[case("1.1", None)]
++    #[case("0.0001", None)]
++    #[case("1.0000", None)]
++    #[case("2", None)]
++    #[case("-1", None)]
++    #[case("", None)]
++    #[case("abc", None)]
++    #[case("0.abc", None)]
++    #[case("inf", None)]
++    #[case("nan", None)]
++    #[case(" 0.5", None)]
++    #[case("0.5 ", None)]
++    fn qualities(#[case] value: &str, #[case] expected: Option<Quality>) {
++        assert_eq!(parse_quality(value), expected);
++    }
++}
+diff --git a/src/config.rs b/src/config.rs
+index 3643502..44488d7 100644
+--- a/src/config.rs
++++ b/src/config.rs
+@@ -3,10 +3,11 @@ use std::{
+     io::{BufRead, BufReader},
+     net::{IpAddr, Ipv4Addr, Ipv6Addr},
+     path::PathBuf,
++    sync::Arc,
+ };
+ 
+ use anyhow::{anyhow, Context, Result};
+-use http::HeaderMap;
++use axum::http::HeaderMap;
+ 
+ #[cfg(feature = "tls")]
+ use rustls_pemfile as pemfile;
+@@ -24,6 +25,9 @@ const ROUTE_ALPHABET: [char; 16] = [
+     '1', '2', '3', '4', '5', '6', '7', '8', '9', '0', 'a', 'b', 'c', 'd', 'e', 'f',
+ ];
+ 
++/// The configuration as the router shares it with every handler.
++pub type MiniserveConfigRef = Arc<MiniserveConfig>;
++
+ #[derive(Clone)]
+ /// Configuration of the Miniserve application
+ pub struct MiniserveConfig {
+@@ -223,24 +227,21 @@ impl MiniserveConfig {
+                 let key_file = &mut BufReader::new(
+                     File::open(&tls_key).context(format!("Couldn't access TLS key {tls_key:?}"))?,
+                 );
+-                let cert_chain = pemfile::certs(cert_file).context("Reading cert file")?;
+-                let key = pemfile::read_all(key_file)
++                let cert_chain = pemfile::certs(cert_file)
++                    .collect::<Result<Vec<_>, _>>()
++                    .context("Reading cert file")?;
++                // Covers PKCS#8, PKCS#1 (`RSA PRIVATE KEY`) and SEC1 (`EC PRIVATE KEY`).
++                let key = pemfile::private_key(key_file)
+                     .context("Reading private key file")?
+-                    .into_iter()
+-                    .find_map(|item| match item {
+-                        pemfile::Item::RSAKey(key)
+-                        | pemfile::Item::PKCS8Key(key)
+-                        | pemfile::Item::ECKey(key) => Some(key),
+-                        _ => None,
+-                    })
+                     .ok_or_else(|| anyhow!("No supported private key in file"))?;
+-                let server_config = rustls::ServerConfig::builder()
+-                    .with_safe_defaults()
++                let mut server_config = rustls::ServerConfig::builder()
+                     .with_no_client_auth()
+-                    .with_single_cert(
+-                        cert_chain.into_iter().map(rustls::Certificate).collect(),
+-                        rustls::PrivateKey(key),
+-                    )?;
++                    .with_single_cert(cert_chain, key)?;
++                // Which HTTP version an encrypted connection carries is settled during the
++                // handshake or not at all, so the listener has to say what it speaks while
++                // it still can. Both, newest first: a client that asks for HTTP/2 gets it,
++                // and one that says nothing is answered over HTTP/1.1 as before.
++                server_config.alpn_protocols = vec![b"h2".to_vec(), b"http/1.1".to_vec()];
+                 Some(server_config)
+             } else {
+                 None
+diff --git a/src/conn.rs b/src/conn.rs
+new file mode 100644
+index 0000000..c11d064
+--- /dev/null
++++ b/src/conn.rs
+@@ -0,0 +1,442 @@
++//! What a request says about how it reached us.
++//!
++//! A miniserve behind a reverse proxy still has to print URLs its clients can use, so
++//! the scheme and host come from the forwarding headers when they are present and fall
++//! back to the connection itself when they are not.
++
++use std::{
++    future::Future,
++    io,
++    net::SocketAddr,
++    pin::Pin,
++    task::{ready, Context, Poll},
++    time::Duration,
++};
++
++use axum::http::{
++    header::{HeaderMap, FORWARDED, HOST},
++    Uri,
++};
++use axum_server::accept::Accept;
++use futures_util::{future::MapOk, TryFutureExt};
++use tokio::{
++    io::{AsyncRead, AsyncWrite, ReadBuf},
++    time::{Instant, Sleep},
++};
++
++/// The scheme and host a request believes it arrived on.
++#[derive(Clone, Debug)]
++pub struct ConnectionInfo {
++    scheme: String,
++    host: String,
++}
++
++impl ConnectionInfo {
++    /// Reads the forwarding headers, falling back to the request target, then to `peer`
++    /// and the listener's scheme.
++    pub fn new(headers: &HeaderMap, uri: &Uri, peer: Option<SocketAddr>, tls: bool) -> Self {
++        let forwarded = headers
++            .get(FORWARDED)
++            .and_then(|v| v.to_str().ok())
++            .map(parse_forwarded)
++            .unwrap_or_default();
++
++        let scheme = forwarded
++            .proto
++            .or_else(|| first_header(headers, "x-forwarded-proto"))
++            .unwrap_or_else(|| if tls { "https".to_owned() } else { "http".to_owned() });
++
++        let host = forwarded
++            .host
++            .or_else(|| first_header(headers, "x-forwarded-host"))
++            .or_else(|| {
++                headers
++                    .get(HOST)
++                    .and_then(|v| v.to_str().ok())
++                    .map(str::to_owned)
++            })
++            // Which host a client asked for is not always a header: over HTTP/2 it is part
++            // of the request target instead, and the target is where it has to be read
++            // from. Consulted after `Host` so that a request carrying both is answered
++            // about the one it named in the header, as it was before.
++            .or_else(|| uri.authority().map(|authority| authority.to_string()))
++            // Nothing said anything about a host, so the only one left to name is the
++            // address this arrived on.
++            .or_else(|| peer.map(|addr| addr.to_string()))
++            .unwrap_or_default();
++
++        Self { scheme, host }
++    }
++
++    #[cfg(test)]
++    pub fn scheme(&self) -> &str {
++        &self.scheme
++    }
++
++    pub fn host(&self) -> &str {
++        &self.host
++    }
++
++    /// Rebuilds `path_and_query` as an absolute URI, for the wget footer and the QR code.
++    ///
++    /// This can fail: the scheme and host may have come straight from a header, and a
++    /// header value is not necessarily something a URI can hold.
++    pub fn absolute_uri(&self, path_and_query: &str) -> Result<Uri, axum::http::Error> {
++        Uri::builder()
++            .scheme(self.scheme.as_str())
++            .authority(self.host.as_str())
++            .path_and_query(path_and_query)
++            .build()
++    }
++}
++
++/// The address the connection itself came from, whatever the request claims about it.
++///
++/// This is absent only if the listener did not report one, which in practice it always
++/// does; the fallback exists because the address travels as a request extension and an
++/// extension is by nature optional.
++pub fn peer_addr(extensions: &axum::http::Extensions) -> Option<SocketAddr> {
++    extensions
++        .get::<axum::extract::ConnectInfo<SocketAddr>>()
++        .map(|info| info.0)
++}
++
++/// The peer's address without its port, as the access log writes it.
++pub fn peer_ip(req: &axum::extract::Request) -> Option<String> {
++    peer_addr(req.extensions()).map(|addr| addr.ip().to_string())
++}
++
++/// How long a connection may sit without saying anything.
++///
++/// Five seconds, applied both to a client that has not yet managed a whole request and
++/// to one that has been answered and gone quiet.
++const IDLE: Duration = Duration::from_secs(5);
++
++/// The answer to a client that opened a connection and never finished asking anything.
++const TIMED_OUT: &[u8] = b"HTTP/1.1 408 Request Timeout\r\ncontent-length: 0\r\nconnection: close\r\n\r\n";
++
++/// Puts a clock on every accepted connection.
++///
++/// Wrap whichever acceptor does the real work, so that the clock counts the bytes a
++/// client actually sent us rather than, under TLS, the handshake underneath them.
++#[derive(Clone, Copy, Debug)]
++pub struct Timed<A>(pub A);
++
++impl<A, I, S> Accept<I, S> for Timed<A>
++where
++    A: Accept<I, S>,
++{
++    type Stream = Idle<A::Stream>;
++    type Service = A::Service;
++    type Future = MapOk<A::Future, fn((A::Stream, A::Service)) -> (Self::Stream, Self::Service)>;
++
++    fn accept(&self, stream: I, service: S) -> Self::Future {
++        self.0.accept(stream, service).map_ok(|(stream, service)| {
++            (Idle::new(stream), service)
++        })
++    }
++}
++
++/// What the clock is waiting for.
++#[derive(Clone, Copy)]
++enum Phase {
++    /// Nothing has been answered yet, so a whole request has [`IDLE`] to arrive.
++    First,
++    /// Something has been answered and the client has gone quiet.
++    Quiet,
++    /// Something has been answered and the client has started speaking again.
++    ///
++    /// No clock runs here: a request that has begun to arrive is given as long as it
++    /// likes to finish, which is what the server this replaces did.
++    Speaking,
++    /// The clock ran out with nothing answered, and the 408 is on its way out.
++    Refusing { sent: usize },
++}
++
++/// A stream that stops being readable once the client has been quiet for too long.
++///
++/// The timeout lives here, below the HTTP implementation, because that is the only place
++/// where "the client has said nothing at all" can be told apart from "the client is
++/// halfway through a sentence". Running out of time reads as end-of-stream, which the
++/// layer above turns into a closed connection; the one case that also gets an answer is
++/// a connection that never managed a whole request, since there a 408 is the answer.
++pub struct Idle<S> {
++    inner: S,
++    /// Boxed to keep `Self: Unpin`, which is what lets the polls below project by hand.
++    sleep: Pin<Box<Sleep>>,
++    phase: Phase,
++}
++
++impl<S> Idle<S> {
++    fn new(inner: S) -> Self {
++        Self {
++            inner,
++            sleep: Box::pin(tokio::time::sleep(IDLE)),
++            phase: Phase::First,
++        }
++    }
++
++    /// Notes that we have just written, so the clock now measures the client's silence.
++    fn answered(&mut self) {
++        self.phase = Phase::Quiet;
++        self.sleep.as_mut().reset(Instant::now() + IDLE);
++    }
++}
++
++impl<S: AsyncRead + AsyncWrite + Unpin> AsyncRead for Idle<S> {
++    fn poll_read(
++        self: Pin<&mut Self>,
++        cx: &mut Context<'_>,
++        buf: &mut ReadBuf<'_>,
++    ) -> Poll<io::Result<()>> {
++        let this = self.get_mut();
++
++        // Once the 408 is out the stream is finished, whatever else the client sends.
++        if let Phase::Refusing { .. } = this.phase {
++            ready!(this.refuse(cx))?;
++            return Poll::Ready(Ok(()));
++        }
++
++        let before = buf.filled().len();
++        match Pin::new(&mut this.inner).poll_read(cx, buf) {
++            Poll::Ready(result) => {
++                if buf.filled().len() > before {
++                    if let Phase::Quiet = this.phase {
++                        this.phase = Phase::Speaking;
++                    }
++                }
++                Poll::Ready(result)
++            }
++            Poll::Pending => {
++                match this.phase {
++                    Phase::Speaking => return Poll::Pending,
++                    Phase::Refusing { .. } => unreachable!("handled above"),
++                    Phase::First | Phase::Quiet => {}
++                }
++
++                if this.sleep.as_mut().poll(cx).is_pending() {
++                    return Poll::Pending;
++                }
++
++                match this.phase {
++                    // Answered once already, so the client is simply done with us and
++                    // the connection closes without further comment.
++                    Phase::Quiet => Poll::Ready(Ok(())),
++                    _ => {
++                        this.phase = Phase::Refusing { sent: 0 };
++                        ready!(this.refuse(cx))?;
++                        Poll::Ready(Ok(()))
++                    }
++                }
++            }
++        }
++    }
++}
++
++impl<S: AsyncWrite + Unpin> Idle<S> {
++    /// Pushes out the 408, resuming where an earlier attempt left off.
++    ///
++    /// Ends in the `sent == len` state whatever happens, so that a stream polled again
++    /// after this returns tries to flush at most once more and never rewrites the answer.
++    fn refuse(&mut self, cx: &mut Context<'_>) -> Poll<io::Result<()>> {
++        let done = Phase::Refusing {
++            sent: TIMED_OUT.len(),
++        };
++
++        while let Phase::Refusing { sent } = self.phase {
++            if sent == TIMED_OUT.len() {
++                // A failed flush is the client's problem, not ours.
++                return Pin::new(&mut self.inner).poll_flush(cx).map(|_| Ok(()));
++            }
++            match ready!(Pin::new(&mut self.inner).poll_write(cx, &TIMED_OUT[sent..])) {
++                Ok(0) => self.phase = done,
++                Ok(n) => self.phase = Phase::Refusing { sent: sent + n },
++                // The client is gone; it will not be told what it missed.
++                Err(_) => self.phase = done,
++            }
++        }
++
++        Poll::Ready(Ok(()))
++    }
++}
++
++impl<S: AsyncWrite + Unpin> AsyncWrite for Idle<S> {
++    fn poll_write(
++        self: Pin<&mut Self>,
++        cx: &mut Context<'_>,
++        buf: &[u8],
++    ) -> Poll<io::Result<usize>> {
++        let this = self.get_mut();
++        let written = ready!(Pin::new(&mut this.inner).poll_write(cx, buf))?;
++        this.answered();
++        Poll::Ready(Ok(written))
++    }
++
++    fn poll_write_vectored(
++        self: Pin<&mut Self>,
++        cx: &mut Context<'_>,
++        bufs: &[io::IoSlice<'_>],
++    ) -> Poll<io::Result<usize>> {
++        let this = self.get_mut();
++        let written = ready!(Pin::new(&mut this.inner).poll_write_vectored(cx, bufs))?;
++        this.answered();
++        Poll::Ready(Ok(written))
++    }
++
++    fn is_write_vectored(&self) -> bool {
++        self.inner.is_write_vectored()
++    }
++
++    fn poll_flush(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<io::Result<()>> {
++        Pin::new(&mut self.get_mut().inner).poll_flush(cx)
++    }
++
++    fn poll_shutdown(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<io::Result<()>> {
++        Pin::new(&mut self.get_mut().inner).poll_shutdown(cx)
++    }
++}
++
++/// The fields of a `Forwarded` header that we care about.
++#[derive(Default)]
++struct Forwarded {
++    proto: Option<String>,
++    host: Option<String>,
++}
++
++/// Reads the first value of each field in a `Forwarded` header (RFC 7239).
++///
++/// The first value wins because the leftmost element is the one closest to the client.
++fn parse_forwarded(value: &str) -> Forwarded {
++    let mut out = Forwarded::default();
++
++    for pair in value.split(';').flat_map(|part| part.split(',')) {
++        let Some((name, val)) = pair.split_once('=') else {
++            continue;
++        };
++        let val = val.trim().trim_matches('"');
++        if val.is_empty() {
++            continue;
++        }
++
++        let slot = match name.trim().to_ascii_lowercase().as_str() {
++            "proto" => &mut out.proto,
++            "host" => &mut out.host,
++
++            _ => continue,
++        };
++        slot.get_or_insert_with(|| val.to_owned());
++    }
++
++    out
++}
++
++/// The first comma-separated value of a header, which is the one closest to the client.
++fn first_header(headers: &HeaderMap, name: &str) -> Option<String> {
++    let value = headers.get(name)?.to_str().ok()?;
++    let first = value.split(',').next()?.trim();
++    (!first.is_empty()).then(|| first.to_owned())
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    use pretty_assertions::assert_eq;
++    use rstest::rstest;
++
++    fn headers(pairs: &[(&str, &str)]) -> HeaderMap {
++        let mut headers = HeaderMap::new();
++        for (name, value) in pairs {
++            headers.append(
++                axum::http::HeaderName::from_bytes(name.as_bytes()).unwrap(),
++                value.parse().unwrap(),
++            );
++        }
++        headers
++    }
++
++    #[rstest]
++    #[case(&[], "http", "127.0.0.1:1234")]
++    #[case(&[("host", "example.com:9999")], "http", "example.com:9999")]
++    #[case(&[("x-forwarded-proto", "https")], "https", "127.0.0.1:1234")]
++    #[case(&[("x-forwarded-host", "fwd.example")], "http", "fwd.example")]
++    #[case(&[("forwarded", "host=f.example;proto=https")], "https", "f.example")]
++    // The forwarding headers outrank `Host`.
++    #[case(&[("host", "h"), ("x-forwarded-host", "x")], "http", "x")]
++    #[case(&[("host", "h"), ("forwarded", "host=f"), ("x-forwarded-host", "x")], "http", "f")]
++    // The leftmost element of a list is the one closest to the client.
++    #[case(&[("x-forwarded-host", "first, second")], "http", "first")]
++    #[case(&[("forwarded", "host=a, host=b")], "http", "a")]
++    // A quoted value and odd spacing are both fine.
++    #[case(&[("forwarded", "proto=\"https\"; host=\"q.example\"")], "https", "q.example")]
++    // Junk falls back rather than propagating.
++    #[case(&[("forwarded", "garbage")], "http", "127.0.0.1:1234")]
++    #[case(&[("x-forwarded-host", "")], "http", "127.0.0.1:1234")]
++    fn scheme_and_host(
++        #[case] pairs: &[(&str, &str)],
++        #[case] scheme: &str,
++        #[case] host: &str,
++    ) {
++        let peer = Some("127.0.0.1:1234".parse().unwrap());
++        let info = ConnectionInfo::new(&headers(pairs), &origin_form(), peer, false);
++        assert_eq!(info.scheme(), scheme);
++        assert_eq!(info.host(), host);
++    }
++
++    /// A request target as HTTP/1.1 sends it: a path, naming no host.
++    fn origin_form() -> Uri {
++        Uri::from_static("/")
++    }
++
++    #[test]
++    fn tls_changes_only_the_fallback() {
++        let peer = Some("127.0.0.1:1234".parse().unwrap());
++        let uri = origin_form();
++        assert_eq!(
++            ConnectionInfo::new(&HeaderMap::new(), &uri, peer, true).scheme(),
++            "https"
++        );
++        let forced = headers(&[("x-forwarded-proto", "http")]);
++        assert_eq!(
++            ConnectionInfo::new(&forced, &uri, peer, true).scheme(),
++            "http"
++        );
++    }
++
++    /// Over HTTP/2 the host arrives in the request target rather than in a header.
++    #[rstest]
++    // Nothing else names one, so the target does.
++    #[case(&[], "h2.example:8080")]
++    // A `Host` names one, and it is the one the client wrote out.
++    #[case(&[("host", "hdr.example")], "hdr.example")]
++    // So does a forwarding header, which outranks both.
++    #[case(&[("x-forwarded-host", "fwd.example")], "fwd.example")]
++    fn authority_from_request_target(#[case] pairs: &[(&str, &str)], #[case] host: &str) {
++        let uri = Uri::from_static("https://h2.example:8080/dira/");
++        let peer = Some("127.0.0.1:1234".parse().unwrap());
++        let info = ConnectionInfo::new(&headers(pairs), &uri, peer, true);
++        assert_eq!(info.host(), host);
++    }
++
++    #[test]
++    fn absolute_uri_round_trip() {
++        let info = ConnectionInfo::new(
++            &headers(&[("host", "example.com:9999")]),
++            &origin_form(),
++            None,
++            false,
++        );
++        assert_eq!(
++            info.absolute_uri("/dira/?raw=true").unwrap().to_string(),
++            "http://example.com:9999/dira/?raw=true"
++        );
++
++        // A host that cannot be an authority is reported rather than papered over.
++        let bad = ConnectionInfo::new(
++            &headers(&[("host", "has space")]),
++            &origin_form(),
++            None,
++            false,
++        );
++        assert!(bad.absolute_uri("/").is_err());
++    }
++}
+diff --git a/src/dispatch.rs b/src/dispatch.rs
+new file mode 100644
+index 0000000..5101d8c
+--- /dev/null
++++ b/src/dispatch.rs
+@@ -0,0 +1,323 @@
++//! Choosing what a request means.
++//!
++//! There is one entry point rather than a table of routes because most of what
++//! miniserve serves is not a route at all: it is whatever the filesystem happens to
++//! hold under the served directory. Only the asset and upload paths are fixed, and
++//! both have to be recognised ahead of the filesystem, so the decision is written
++//! out in the order it is actually made.
++
++use std::io;
++use std::path::{Path, PathBuf};
++
++use axum::{
++    extract::{Request, State},
++    http::{header, request::Parts, HeaderValue, Method, StatusCode},
++    response::{IntoResponse, Response},
++};
++
++use crate::{
++    auth::CurrentUser,
++    conn::{self, ConnectionInfo},
++    errors::{unthemed, RuntimeError},
++    file_response::FileResponse,
++    file_op, listing,
++    listing::ListingContext,
++    serve_path, AppState,
++};
++
++/// The one handler the router falls back to.
++///
++/// The request is taken apart at the top: everything below decides what to answer from
++/// the head alone, and the body — which only an upload has any use for — is carried
++/// along separately rather than held across every `await` on the way.
++pub async fn dispatch(State(state): State<AppState>, request: Request) -> Response {
++    let conf = &state.conf;
++    let (req, body) = request.into_parts();
++    let raw_path = req.uri.path().to_owned();
++
++    // The asset routes come first and answer only GET, so they stay reachable without
++    // credentials. Any other method on those paths is left to fall through to
++    // whatever the path would otherwise have meant.
++    if req.method == Method::GET {
++        if raw_path == conf.favicon_route {
++            return favicon();
++        }
++        if raw_path == conf.css_route {
++            return css(&state.stylesheet);
++        }
++    }
++
++    // Everything else has to sit inside the route prefix. `--route-prefix` is a
++    // boundary between segments, not a string prefix, so `/prefixfoo` is outside it.
++    let Some(tail) = strip_prefix(&raw_path, &conf.route_prefix) else {
++        return RuntimeError::RouteNotFoundError(raw_path).into_response();
++    };
++
++    // A single served file answers on the root path, whatever the method, and
++    // nothing else exists.
++    if conf.path.is_file() {
++        if tail == "/" || tail.is_empty() {
++            return serve_file(&conf.path, &req).await;
++        }
++        return RuntimeError::RouteNotFoundError(raw_path).into_response();
++    }
++
++    // The upload endpoint is matched by exact path, ahead of the filesystem, so it
++    // shadows a directory of the same name for as long as uploads are enabled.
++    if conf.file_upload && tail == "/upload" {
++        if req.method != Method::POST {
++            return (
++                StatusCode::METHOD_NOT_ALLOWED,
++                [(header::ALLOW, HeaderValue::from_static("POST"))],
++            )
++                .into_response();
++        }
++        return file_op::upload_file(state, Request::from_parts(req, body)).await;
++    }
++
++    if !matches!(req.method, Method::GET | Method::HEAD) {
++        return method_not_allowed();
++    }
++
++    let relative = match serve_path::resolve(tail, conf.show_hidden) {
++        Ok(relative) => relative,
++        // A path we refuse to interpret is reported as given, without consulting the
++        // filesystem or any of the fallbacks below.
++        Err(err) => return bad_path(err),
++    };
++
++    let full_path = conf.path.join(&relative);
++
++    // Symlinks are judged on the path as asked for, so a link inside a served
++    // directory is refused while a file reached *through* a linked directory is not.
++    if conf.no_symlinks && full_path.is_symlink() {
++        return fallback(&state, &req, &raw_path).await;
++    }
++
++    if full_path.is_dir() {
++        // A directory has to be addressed with a trailing slash, otherwise every
++        // relative link in the listing would resolve one level too high. The raw path
++        // is echoed back, still encoded, and any query is dropped.
++        if !raw_path.ends_with('/') {
++            return redirect_to_slash(&raw_path);
++        }
++
++        if let Some(index) = &conf.index {
++            let index_path = full_path.join(index);
++            if index_path.is_file() {
++                return serve_file(&index_path, &req).await;
++            }
++        }
++
++        return directory_listing(&state, &req, full_path, &raw_path);
++    }
++
++    match FileResponse::open(&full_path).await {
++        Ok(file) => file.into_response(&req.method, &req.headers).await,
++        Err(_) => fallback(&state, &req, &raw_path).await,
++    }
++}
++
++/// What answers a request that named nothing servable.
++///
++/// The single-page and pretty-URL modes are both defined as a second attempt after
++/// the filesystem has already declined, which is why they also cover a path refused
++/// for being a symlink.
++async fn fallback(state: &AppState, req: &Parts, raw_path: &str) -> Response {
++    let conf = &state.conf;
++
++    if conf.spa {
++        if let Some(index) = &conf.index {
++            return serve_file(&conf.path.join(index), req).await;
++        }
++    }
++
++    if conf.pretty_urls {
++        // The rewrite works on the raw path, so a percent-encoded name is looked up
++        // as written rather than decoded first.
++        let mut candidate = raw_path.trim_start_matches('/').to_owned();
++        if candidate.ends_with('/') {
++            candidate.pop();
++        }
++        if !candidate.ends_with("html") {
++            candidate.push_str(".html");
++        }
++
++        return match FileResponse::open(conf.path.join(candidate)).await {
++            Ok(file) => file.into_response(&req.method, &req.headers).await,
++            // This attempt reports its own failure, and does so as the plain
++            // filesystem error rather than as a page about routes.
++            Err(err) => unthemed(io_error(err)),
++        };
++    }
++
++    RuntimeError::RouteNotFoundError(raw_path.to_owned()).into_response()
++}
++
++/// Serves one specific file, as `--index`, `--spa` and a single-file root all do.
++async fn serve_file(path: &Path, req: &Parts) -> Response {
++    match FileResponse::open(path).await {
++        Ok(file) => file.into_response(&req.method, &req.headers).await,
++        Err(err) => io_error(err),
++    }
++}
++
++/// Renders the listing for a directory, or reports why it could not be read.
++fn directory_listing(state: &AppState, req: &Parts, dir: PathBuf, raw_path: &str) -> Response {
++    let conf = &state.conf;
++    let tls = conf.tls_rustls_config.is_some();
++
++    let context = ListingContext {
++        conf: conf.clone(),
++        dir,
++        raw_path: raw_path.to_owned(),
++        uri: req.uri.clone(),
++        conn: ConnectionInfo::new(
++            &req.headers,
++            &req.uri,
++            conn::peer_addr(&req.extensions),
++            tls,
++        ),
++        current_user: req.extensions.get::<CurrentUser>().cloned(),
++    };
++
++    match listing::directory_listing(context) {
++        Ok(res) => res,
++        // Reading the directory failed, which is about the filesystem and not about
++        // the request, so it is reported as it happened.
++        Err(err) => unthemed(io_error(err)),
++    }
++}
++
++/// 302 to the same path with a trailing slash.
++fn redirect_to_slash(raw_path: &str) -> Response {
++    let location = format!("{raw_path}/");
++    match HeaderValue::from_str(&location) {
++        Ok(value) => (StatusCode::FOUND, [(header::LOCATION, value)]).into_response(),
++        Err(_) => StatusCode::FOUND.into_response(),
++    }
++}
++
++/// The refusal for a path we will not interpret. Plain text, so it gets a page.
++fn bad_path(err: serve_path::PathError) -> Response {
++    (
++        StatusCode::BAD_REQUEST,
++        [(
++            header::CONTENT_TYPE,
++            HeaderValue::from_static("text/plain; charset=utf-8"),
++        )],
++        err.to_string(),
++    )
++        .into_response()
++}
++
++/// The refusal for a method the filesystem does not answer.
++fn method_not_allowed() -> Response {
++    (
++        StatusCode::METHOD_NOT_ALLOWED,
++        [(
++            header::CONTENT_TYPE,
++            HeaderValue::from_static("text/plain; charset=utf-8"),
++        )],
++        "Request did not meet this resource's requirements.",
++    )
++        .into_response()
++}
++
++/// Reports a filesystem error to the client, keeping the wording the OS gave us.
++fn io_error(err: io::Error) -> Response {
++    let status = match err.kind() {
++        io::ErrorKind::NotFound => StatusCode::NOT_FOUND,
++        io::ErrorKind::PermissionDenied => StatusCode::FORBIDDEN,
++        _ => StatusCode::INTERNAL_SERVER_ERROR,
++    };
++
++    (
++        status,
++        [(
++            header::CONTENT_TYPE,
++            HeaderValue::from_static("text/plain; charset=utf-8"),
++        )],
++        err.to_string(),
++    )
++        .into_response()
++}
++
++/// The bundled logo, served from the binary.
++fn favicon() -> Response {
++    (
++        [(
++            header::CONTENT_TYPE,
++            HeaderValue::from_static("image/svg+xml"),
++        )],
++        include_str!("../data/logo.svg"),
++    )
++        .into_response()
++}
++
++/// The compiled stylesheet, including whichever themes were selected at startup.
++fn css(stylesheet: &str) -> Response {
++    (
++        [(header::CONTENT_TYPE, HeaderValue::from_static("text/css"))],
++        stylesheet.to_owned(),
++    )
++        .into_response()
++}
++
++/// Strips the route prefix, returning the remaining path.
++///
++/// The prefix has to end at a segment boundary: with a prefix of `/p`, the paths `/p`
++/// and `/p/x` are inside it and `/pfoo` is not. An empty prefix matches everything.
++fn strip_prefix<'a>(path: &'a str, prefix: &str) -> Option<&'a str> {
++    if prefix.is_empty() {
++        return Some(path);
++    }
++
++    let rest = path.strip_prefix(prefix)?;
++    if rest.is_empty() || rest.starts_with('/') {
++        Some(rest)
++    } else {
++        None
++    }
++}
++
++/// Whether a request has to present credentials.
++///
++/// Auth covers the route prefix, so the asset routes stay reachable without it —
++/// but only for the method they actually answer.
++pub fn needs_auth(conf: &crate::MiniserveConfig, method: &Method, path: &str) -> bool {
++    if conf.auth.is_empty() {
++        return false;
++    }
++
++    if method == Method::GET && (path == conf.favicon_route || path == conf.css_route) {
++        return false;
++    }
++
++    strip_prefix(path, &conf.route_prefix).is_some()
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    use pretty_assertions::assert_eq;
++    use rstest::rstest;
++
++    #[rstest]
++    #[case("/", "", Some("/"))]
++    #[case("/test.txt", "", Some("/test.txt"))]
++    #[case("/p", "/p", Some(""))]
++    #[case("/p/", "/p", Some("/"))]
++    #[case("/p/test.txt", "/p", Some("/test.txt"))]
++    // A prefix has to end where a segment does.
++    #[case("/pfoo", "/p", None)]
++    #[case("/other", "/p", None)]
++    #[case("/", "/p", None)]
++    fn prefix_is_a_segment_boundary(
++        #[case] path: &str,
++        #[case] prefix: &str,
++        #[case] expected: Option<&str>,
++    ) {
++        assert_eq!(strip_prefix(path, prefix), expected);
++    }
++}
+diff --git a/src/errors.rs b/src/errors.rs
+index 21f8f12..36096dc 100644
+--- a/src/errors.rs
++++ b/src/errors.rs
+@@ -1,11 +1,11 @@
+-use actix_web::{
+-    body::{BoxBody, MessageBody},
+-    dev::{ResponseHead, Service, ServiceRequest, ServiceResponse},
+-    http::{header, StatusCode},
+-    HttpRequest, HttpResponse, ResponseError,
+-};
+-use futures::prelude::*;
+ use std::str::FromStr;
++
++use axum::{
++    body::Body,
++    extract::Request,
++    http::{header, HeaderValue, StatusCode},
++    response::{IntoResponse, Response},
++};
+ use thiserror::Error;
+ 
+ use crate::{renderer::render_error, MiniserveConfig};
+@@ -77,8 +77,8 @@ pub enum RuntimeError {
+     RouteNotFoundError(String),
+ }
+ 
+-impl ResponseError for RuntimeError {
+-    fn status_code(&self) -> StatusCode {
++impl RuntimeError {
++    pub fn status_code(&self) -> StatusCode {
+         use RuntimeError as E;
+         use StatusCode as S;
+         match self {
+@@ -96,81 +96,124 @@ impl ResponseError for RuntimeError {
+             E::RouteNotFoundError(_) => S::NOT_FOUND,
+         }
+     }
++}
+ 
+-    fn error_response(&self) -> HttpResponse {
++/// Renders a runtime error as a plain-text response.
++///
++/// The response deliberately stays plain text: [`error_page_layer`] later turns any
++/// plain-text error into the themed HTML page, and that is the only conversion point.
++/// Errors raised on paths that must stay bodiless (an unparseable auth header, say)
++/// never travel through here.
++impl IntoResponse for RuntimeError {
++    fn into_response(self) -> Response {
+         log_error_chain(self.to_string());
+ 
+-        let mut resp = HttpResponse::build(self.status_code());
++        let mut res = (
++            self.status_code(),
++            [(
++                header::CONTENT_TYPE,
++                HeaderValue::from_static("text/plain; charset=utf-8"),
++            )],
++            self.to_string(),
++        )
++            .into_response();
++
+         if let Self::InvalidHttpCredentials = self {
+-            resp.append_header((
++            res.headers_mut().insert(
+                 header::WWW_AUTHENTICATE,
+-                header::HeaderValue::from_static("Basic realm=\"miniserve\""),
+-            ));
++                HeaderValue::from_static("Basic realm=\"miniserve\""),
++            );
+         }
+ 
+-        resp.content_type(mime::TEXT_PLAIN_UTF_8)
+-            .body(self.to_string())
++        res
+     }
+ }
+ 
+-/// Middleware to convert plain-text error responses to user-friendly web pages
+-pub fn error_page_middleware<S, B>(
+-    req: ServiceRequest,
+-    srv: &S,
+-) -> impl Future<Output = actix_web::Result<ServiceResponse>> + 'static
+-where
+-    S: Service<ServiceRequest, Response = ServiceResponse<B>, Error = actix_web::Error>,
+-    B: MessageBody + 'static,
+-    S::Future: 'static,
+-{
+-    let fut = srv.call(req);
+-
+-    async {
+-        let res = fut.await?.map_into_boxed_body();
+-
+-        if (res.status().is_client_error() || res.status().is_server_error())
+-            && res
+-                .headers()
+-                .get(header::CONTENT_TYPE)
+-                .map(AsRef::as_ref)
+-                .and_then(|s| std::str::from_utf8(s).ok())
+-                .and_then(|s| mime::Mime::from_str(s).ok())
+-                .as_ref()
+-                .map(mime::Mime::essence_str)
+-                == Some(mime::TEXT_PLAIN.as_ref())
+-        {
+-            let req = res.request().clone();
+-            Ok(res.map_body(|head, body| map_error_page(&req, head, body)))
+-        } else {
+-            Ok(res)
+-        }
++/// Marks a response as speaking for itself, so [`error_page_layer`] leaves it alone.
++///
++/// Most errors are about the request — a route that does not exist, a method that is
++/// not answered — and a page explaining that is more use than the bare sentence. A
++/// few are about the filesystem instead, and for those the sentence the OS produced
++/// is the more informative answer, so those keep it.
++#[derive(Clone, Copy)]
++struct Unthemed;
++
++/// Passes a response through the error page untouched.
++pub fn unthemed(mut res: Response) -> Response {
++    res.extensions_mut().insert(Unthemed);
++    res
++}
++
++/// Wraps a service so that plain-text error responses become user-friendly web pages.
++///
++/// Only 4xx/5xx responses whose content type is exactly `text/plain` are rewritten;
++/// everything else (including bodiless errors, responses marked by [`unthemed`], and
++/// errors that already carry a content type of their own, such as a range error on a
++/// binary file) passes through untouched. The rewritten page keeps the original
++/// status and headers and only replaces the body and the content type.
++pub async fn error_page_layer(
++    axum::extract::State(conf): axum::extract::State<crate::MiniserveConfigRef>,
++    req: Request,
++    next: axum::middleware::Next,
++) -> Response {
++    let return_address = req
++        .headers()
++        .get(header::REFERER)
++        .and_then(|h| h.to_str().ok())
++        .unwrap_or("/")
++        .to_owned();
++
++    let res = next.run(req).await;
++
++    if res.extensions().get::<Unthemed>().is_some() {
++        return res;
+     }
++
++    let is_error = res.status().is_client_error() || res.status().is_server_error();
++    let is_plain_text = res
++        .headers()
++        .get(header::CONTENT_TYPE)
++        .and_then(|h| h.to_str().ok())
++        .and_then(|s| mime::Mime::from_str(s).ok())
++        .as_ref()
++        .map(mime::Mime::essence_str)
++        == Some(mime::TEXT_PLAIN.as_ref());
++
++    if !(is_error && is_plain_text) {
++        return res;
++    }
++
++    map_error_page(res, &conf, &return_address).await
+ }
+ 
+-fn map_error_page(req: &HttpRequest, head: &mut ResponseHead, body: BoxBody) -> BoxBody {
+-    let error_msg = match body.try_into_bytes() {
++async fn map_error_page(res: Response, conf: &MiniserveConfig, return_address: &str) -> Response {
++    let (mut parts, body) = res.into_parts();
++
++    // Rendering a page needs the message in hand, and every message we produce is a
++    // sentence or two. The cap means a large body is passed along rather than held in
++    // memory on the strength of its status code alone.
++    const LONGEST_MESSAGE: usize = 64 * 1024;
++
++    let bytes = match axum::body::to_bytes(body, LONGEST_MESSAGE).await {
+         Ok(bytes) => bytes,
+-        Err(body) => return body,
++        // A body we cannot buffer cannot be re-rendered; the status still stands.
++        Err(_) => return Response::from_parts(parts, Body::empty()),
+     };
+ 
+-    let error_msg = match std::str::from_utf8(&error_msg) {
++    let error_msg = match std::str::from_utf8(&bytes) {
+         Ok(msg) => msg,
+-        _ => return BoxBody::new(error_msg),
++        Err(_) => return Response::from_parts(parts, Body::from(bytes)),
+     };
+ 
+-    let conf = req.app_data::<MiniserveConfig>().unwrap();
+-    let return_address = req
+-        .headers()
+-        .get(header::REFERER)
+-        .and_then(|h| h.to_str().ok())
+-        .unwrap_or("/");
++    let page = render_error(error_msg, parts.status, conf, return_address).into_string();
+ 
+-    head.headers.insert(
++    parts.headers.insert(
+         header::CONTENT_TYPE,
+-        mime::TEXT_HTML_UTF_8.essence_str().try_into().unwrap(),
++        HeaderValue::from_static("text/html"),
+     );
++    parts.headers.remove(header::CONTENT_LENGTH);
+ 
+-    BoxBody::new(render_error(error_msg, head.status, conf, return_address).into_string())
++    Response::from_parts(parts, Body::from(page))
+ }
+ 
+ pub fn log_error_chain(description: String) {
+diff --git a/src/file_op.rs b/src/file_op.rs
+index e22e3e9..c592b74 100644
+--- a/src/file_op.rs
++++ b/src/file_op.rs
+@@ -2,25 +2,250 @@
+ 
+ use std::io::ErrorKind;
+ use std::path::{Component, Path, PathBuf};
++use std::sync::{Arc, Mutex};
+ 
+-use actix_web::{http::header, web, HttpRequest, HttpResponse};
+-use futures::TryFutureExt;
+-use futures::TryStreamExt;
++use axum::{
++    extract::Request,
++    http::{header, StatusCode},
++    response::{IntoResponse, Response},
++};
++use futures_util::TryStreamExt;
+ use serde::Deserialize;
+ use tokio::fs::File;
+ use tokio::io::AsyncWriteExt;
+ 
+ use crate::{
+-    config::MiniserveConfig, errors::RuntimeError, file_utils::contains_symlink,
+-    file_utils::sanitize_path,
++    errors::RuntimeError, file_utils::contains_symlink, file_utils::sanitize_path, AppState,
+ };
+ 
++/// Remembers the end of a body as it streams past.
++///
++/// Whatever follows the closing delimiter is an epilogue that nobody reads, but the
++/// delimiter itself still has to be a line, and that can only be judged once the body has
++/// run out. Keeping the tail costs a fixed amount however large the upload is.
++#[derive(Default)]
++struct Tail {
++    bytes: Vec<u8>,
++    /// Whether anything has been dropped off the front, which is what decides if the
++    /// first byte kept is also the first byte of a line.
++    truncated: bool,
++}
++
++impl Tail {
++    /// Room for the longest delimiter a boundary can spell, and for what follows it.
++    const LEN: usize = 256;
++
++    fn push(&mut self, chunk: &[u8]) {
++        self.bytes.extend_from_slice(chunk);
++        let excess = self.bytes.len().saturating_sub(Self::LEN);
++        if excess > 0 {
++            self.bytes.drain(..excess);
++            self.truncated = true;
++        }
++    }
++
++    /// Says whether the closing delimiter ended the way a line has to end.
++    ///
++    /// It is followed either by nothing at all or by a CRLF, so a lone CR, a lone LF, or
++    /// anything else leaves the body's last line unterminated. A delimiter that is not at
++    /// the start of a line is text in the epilogue rather than a delimiter, and a body
++    /// whose epilogue is longer than the tail is given the benefit of the doubt.
++    fn closing_delimiter_terminated(&self, boundary: &str) -> bool {
++        let delimiter = format!("--{boundary}--").into_bytes();
++
++        let last = (0..self.bytes.len())
++            .filter(|start| match start {
++                0 => !self.truncated,
++                _ => self.bytes[..*start].ends_with(b"\r\n"),
++            })
++            .filter(|start| self.bytes[*start..].starts_with(&delimiter))
++            .last();
++
++        match last {
++            None => true,
++            Some(start) => {
++                let after = &self.bytes[start + delimiter.len()..];
++                after.is_empty() || after.starts_with(b"\r\n")
++            }
++        }
++    }
++}
++
++/// What a part of a multipart body says about itself in `Content-Disposition`.
++///
++/// A part has to name the field it belongs to; the file name is what the browser called
++/// the file, and only a part that carries one is an upload.
++struct Disposition {
++    name: String,
++    filename: Option<String>,
++}
++
++/// Reads a part's `Content-Disposition`, or decides it does not have a usable one.
++///
++/// `None` means the header is absent, unreadable, of some type other than `form-data`,
++/// malformed, or does not name a field — all of which leave nothing to dispatch on and
++/// are reported the same way.
++///
++/// The grammar is RFC 6266's: a disposition type, then `;`-separated parameters whose
++/// values are either quoted strings, in which `\` escapes the character after it, or
++/// bare tokens running to the next `;`. Parameter names and the type are compared
++/// without regard to case, the first of a repeated parameter is the one that counts, and
++/// a parameter whose name ends in `*` is RFC 5987's encoded form, which is read past but
++/// not used: a file name is taken only from a plain `filename`.
++fn parse_disposition(headers: &axum::http::HeaderMap) -> Option<Disposition> {
++    // Read as UTF-8 rather than as a header's usual ASCII: a file name is whatever the
++    // browser called the file, and browsers do send names with accents in them.
++    let value = headers.get(header::CONTENT_DISPOSITION)?.as_bytes();
++    let value = std::str::from_utf8(value).ok()?;
++
++    let (disposition, mut rest) = match value.split_once(';') {
++        Some((disposition, rest)) => (disposition, rest),
++        None => (value, ""),
++    };
++    if !disposition.trim().eq_ignore_ascii_case("form-data") {
++        return None;
++    }
++
++    let mut name: Option<String> = None;
++    let mut filename: Option<String> = None;
++
++    while !rest.trim().is_empty() {
++        // The name runs to the first `=` anywhere in what is left, so a parameter that
++        // never says `=` swallows the ones after it rather than being skipped over.
++        let (param, after) = rest.split_once('=')?;
++        let param = param.trim();
++        if param.is_empty() || param == "*" {
++            return None;
++        }
++
++        let (value, after) = read_param_value(after)?;
++        rest = after;
++
++        // An encoded parameter still has to be well formed, but says nothing this
++        // server acts on, so it is checked and then set aside.
++        if param.ends_with('*') {
++            if !is_extended_value(&value) {
++                return None;
++            }
++            continue;
++        }
++        let slot = if param.eq_ignore_ascii_case("name") {
++            &mut name
++        } else if param.eq_ignore_ascii_case("filename") {
++            &mut filename
++        } else {
++            continue;
++        };
++        if slot.is_none() {
++            *slot = Some(value);
++        }
++    }
++
++    Some(Disposition {
++        name: name?,
++        filename,
++    })
++}
++
++/// Says whether a value is RFC 5987's encoded form, `charset'language'text`.
++///
++/// The charset and the text are taken as given — no charset is unknown enough to reject,
++/// and the text is only ever percent-encoding, which nothing here decodes. The language
++/// is either absent or an RFC 5646 tag, which is the one part with a shape to check.
++fn is_extended_value(value: &str) -> bool {
++    let Some((_charset, rest)) = value.split_once('\'') else {
++        return false;
++    };
++    let Some((language, _text)) = rest.split_once('\'') else {
++        return false;
++    };
++
++    language.is_empty() || is_language_tag(language)
++}
++
++/// Says whether `tag` is a language tag: a primary subtag of letters, then any number of
++/// `-`-separated subtags of letters and digits, none of them empty.
++fn is_language_tag(tag: &str) -> bool {
++    let mut subtags = tag.split('-');
++
++    let primary = subtags.next().unwrap_or_default();
++    if !matches!(primary.len(), 2..=8) || !primary.bytes().all(|b| b.is_ascii_alphabetic()) {
++        return false;
++    }
++
++    subtags.all(|subtag| {
++        matches!(subtag.len(), 1..=8) && subtag.bytes().all(|b| b.is_ascii_alphanumeric())
++    })
++}
++
++/// Reads one parameter value, and returns it with whatever follows the `;` after it.
++///
++/// A quoted value ends at its closing quote, and the rest of that parameter is skipped;
++/// a bare value ends at the next `;` and may not be empty.
++fn read_param_value(after: &str) -> Option<(String, &str)> {
++    let Some(quoted) = after.trim_start().strip_prefix('"') else {
++        let (value, rest) = match after.split_once(';') {
++            Some((value, rest)) => (value, rest),
++            None => (after, ""),
++        };
++        let value = value.trim();
++        if value.is_empty() {
++            return None;
++        }
++        return Some((value.to_string(), rest));
++    };
++
++    let mut value = String::new();
++    let mut chars = quoted.char_indices();
++    while let Some((index, c)) = chars.next() {
++        match c {
++            // Whatever follows a backslash stands for itself, including a quote.
++            '\\' => value.push(chars.next()?.1),
++            '"' => {
++                let after_quote = &quoted[index + 1..];
++                let rest = after_quote.split_once(';').map_or("", |(_, rest)| rest);
++                return Some((value, rest));
++            }
++            _ => value.push(c),
++        }
++    }
++
++    // The quote was never closed, so the header is not a header.
++    None
++}
++
++/// Describes a multipart failure the way miniserve has always described it.
++///
++/// The reader underneath reports faults in its own words and at its own granularity;
++/// this says what happened in the vocabulary the error pages use, which is coarser: a
++/// body that stops early is one fault however far in it got, and a part whose headers
++/// cannot be read is another.
++fn multipart_message(error: &multer::Error) -> String {
++    use multer::Error::*;
++
++    match error {
++        // The body ended in the middle of something: between parts, inside a part's
++        // headers, or inside a part's content.
++        IncompleteStream | IncompleteFieldData { .. } | IncompleteHeaders => {
++            "Multipart stream is incomplete"
++        }
++        // A part began, but what it said about itself was not a header.
++        ReadHeaderFailed(_) | DecodeHeaderName { .. } | DecodeHeaderValue { .. } => {
++            "invalid Header provided"
++        }
++        // Everything else is the body being unreadable rather than malformed: a limit
++        // hit, a lock poisoned, or the connection failing under us.
++        _ => return error.to_string(),
++    }
++    .to_string()
++}
++
+ /// Saves file data from a multipart form field (`field`) to `file_path`, optionally overwriting
+ /// existing file.
+ ///
+ /// Returns total bytes written to file.
+ async fn save_file(
+-    field: actix_multipart::Field,
++    field: multer::Field<'_>,
+     file_path: PathBuf,
+     overwrite_files: bool,
+ ) -> Result<u64, RuntimeError> {
+@@ -28,7 +253,7 @@ async fn save_file(
+         return Err(RuntimeError::DuplicateFileError);
+     }
+ 
+-    let file = match File::create(&file_path).await {
++    let mut file = match File::create(&file_path).await {
+         Err(err) if err.kind() == ErrorKind::PermissionDenied => Err(
+             RuntimeError::InsufficientPermissionsError(file_path.display().to_string()),
+         ),
+@@ -39,29 +264,47 @@ async fn save_file(
+         Ok(v) => Ok(v),
+     }?;
+ 
+-    let (_, written_len) = field
+-        .map_err(|x| RuntimeError::MultipartError(x.to_string()))
+-        .try_fold((file, 0u64), |(mut file, written_len), bytes| async move {
+-            file.write_all(bytes.as_ref())
+-                .map_err(|e| RuntimeError::IoError("Failed to write to file".to_string(), e))
+-                .await?;
+-            Ok((file, written_len + bytes.len() as u64))
+-        })
+-        .await?;
++    // The field is written out as it arrives rather than buffered, so an upload costs
++    // no more memory than one chunk however large the file is.
++    let mut field = field.map_err(|e| RuntimeError::MultipartError(multipart_message(&e)));
++    let mut written_len = 0u64;
++
++    while let Some(bytes) = field.try_next().await? {
++        file.write_all(bytes.as_ref())
++            .await
++            .map_err(|e| RuntimeError::IoError("Failed to write to file".to_string(), e))?;
++        written_len += bytes.len() as u64;
++    }
+ 
+     Ok(written_len)
+ }
+ 
+ /// Handles a single field in a multipart form
+ async fn handle_multipart(
+-    mut field: actix_multipart::Field,
++    mut field: multer::Field<'_>,
+     path: PathBuf,
+     overwrite_files: bool,
+     allow_mkdir: bool,
+     allow_hidden_paths: bool,
+     allow_symlinks: bool,
+ ) -> Result<u64, RuntimeError> {
+-    let field_name = field.name().to_string();
++    // A part has to say what it is. Without a name there is nothing to dispatch on,
++    // and the upload form always sends one.
++    let disposition = parse_disposition(field.headers()).ok_or_else(|| {
++        RuntimeError::MultipartError("No Content-Disposition `form-data` header".to_string())
++    })?;
++
++    // A part that calls itself multipart is a body inside a body. Reading one would mean
++    // deciding what a file uploaded in two nested envelopes is called and where it goes,
++    // and the form never sends one — so it is refused before anything is done with it.
++    // A type that cannot be parsed is no claim at all and is passed over here.
++    if field.content_type().map(|mime| mime.type_()) == Some(mime::MULTIPART) {
++        return Err(RuntimeError::MultipartError(
++            "Nested multipart is not supported".to_string(),
++        ));
++    }
++
++    let field_name = disposition.name;
+ 
+     match tokio::fs::metadata(&path).await {
+         Err(_) => Err(RuntimeError::InsufficientPermissionsError(
+@@ -84,10 +327,17 @@ async fn handle_multipart(
+         let mut user_given_path = PathBuf::new();
+         let mut absolute_path = path.clone();
+ 
+-        // Get the path the user gave
+-        let mkdir_path_bytes = field.try_next().await;
++        // Get the path the user gave.
++        //
++        // Only the first chunk is read, which is what a field carrying a path needs. A
++        // field with no content at all yields an empty chunk rather than no chunk, and an
++        // empty name is no more a path than a missing one is.
++        let mkdir_path_bytes = field.chunk().await;
+         match mkdir_path_bytes {
+-            Ok(Some(mkdir_path_bytes)) => {
++            // A body that failed on the way in is reported as the body's fault, not as an
++            // unreadable path: there was never a path to read.
++            Err(e) => return Err(RuntimeError::MultipartError(multipart_message(&e))),
++            Ok(Some(mkdir_path_bytes)) if !mkdir_path_bytes.is_empty() => {
+                 let mkdir_path = std::str::from_utf8(&mkdir_path_bytes).map_err(|e| {
+                     RuntimeError::ParseError(
+                         "Failed to parse 'mkdir' path".to_string(),
+@@ -143,7 +393,7 @@ async fn handle_multipart(
+         };
+     }
+ 
+-    let filename = field.content_disposition().get_filename().ok_or_else(|| {
++    let filename = disposition.filename.ok_or_else(|| {
+         RuntimeError::ParseError(
+             "HTTP header".to_string(),
+             "Failed to retrieve the name of the file to upload".to_string(),
+@@ -174,21 +424,46 @@ pub struct FileOpQueryParameters {
+ }
+ 
+ /// Handle incoming request to upload a file or create a directory.
++///
+ /// Target file path is expected as path parameter in URI and is interpreted as relative from
+ /// server root directory. Any path which will go outside of this directory is considered
+ /// invalid.
+-/// This method returns future.
+-pub async fn upload_file(
+-    req: HttpRequest,
+-    query: web::Query<FileOpQueryParameters>,
+-    payload: web::Payload,
+-) -> Result<HttpResponse, RuntimeError> {
+-    let conf = req.app_data::<MiniserveConfig>().unwrap();
++pub async fn upload_file(state: AppState, req: Request) -> Response {
++    let return_path = req
++        .headers()
++        .get(header::REFERER)
++        .and_then(|h| h.to_str().ok())
++        .unwrap_or("/")
++        .to_owned();
++
++    match upload(&state, req).await {
++        Ok(()) => {
++            let location = header::HeaderValue::from_str(&return_path)
++                .unwrap_or_else(|_| header::HeaderValue::from_static("/"));
++            (StatusCode::SEE_OTHER, [(header::LOCATION, location)]).into_response()
++        }
++        Err(err) => err,
++    }
++}
++
++/// Reads the multipart body and applies every part, or reports the first failure.
++///
++/// The failure is a whole response rather than a [`RuntimeError`] because not every
++/// way of getting this wrong is a runtime error: a query string that does not even
++/// name a target is reported as the deserialiser saw it.
++async fn upload(state: &AppState, req: Request) -> Result<(), Response> {
++    let conf = &state.conf;
++
++    let query: FileOpQueryParameters = serde_urlencoded::from_str(req.uri().query().unwrap_or(""))
++        .map_err(|e| plain_error(format!("Query deserialize error: {e}")))?;
++
+     let upload_path = sanitize_path(&query.path, conf.show_hidden).ok_or_else(|| {
+         RuntimeError::InvalidPathError("Invalid value for 'path' parameter".to_string())
++            .into_response()
+     })?;
+     let app_root_dir = conf.path.canonicalize().map_err(|e| {
+         RuntimeError::IoError("Failed to resolve path served by miniserve".to_string(), e)
++            .into_response()
+     })?;
+ 
+     // Disallow paths outside of allowed directories
+@@ -199,7 +474,7 @@ pub async fn upload_file(
+             .any(|s| upload_path.starts_with(s));
+ 
+     if !upload_allowed {
+-        return Err(RuntimeError::UploadForbiddenError);
++        return Err(RuntimeError::UploadForbiddenError.into_response());
+     }
+ 
+     // Disallow the target path to go outside of the served directory
+@@ -209,33 +484,109 @@ pub async fn upload_file(
+     match non_canonicalized_target_dir.canonicalize() {
+         Ok(path) if !conf.no_symlinks => Ok(path),
+         Ok(path) if path.starts_with(&app_root_dir) => Ok(path),
+-        _ => Err(RuntimeError::InvalidHttpRequestError(
+-            "Invalid value for 'path' parameter".to_string(),
+-        )),
++        _ => Err(
++            RuntimeError::InvalidHttpRequestError("Invalid value for 'path' parameter".to_string())
++                .into_response(),
++        ),
+     }?;
+ 
+-    actix_multipart::Multipart::new(req.headers(), payload)
+-        .map_err(|x| RuntimeError::MultipartError(x.to_string()))
+-        .and_then(|field| {
+-            handle_multipart(
+-                field,
+-                non_canonicalized_target_dir.clone(),
+-                conf.overwrite_files,
+-                conf.mkdir_enabled,
+-                conf.show_hidden,
+-                !conf.no_symlinks,
+-            )
++    let boundary = boundary(&req).map_err(|e| RuntimeError::MultipartError(e).into_response())?;
++
++    // The reader hands back parts, not bytes, so the end of the body is watched as it goes
++    // past for the one thing the parts cannot say: whether it ended on a whole line.
++    let tail = Arc::new(Mutex::new(Tail::default()));
++    let body = {
++        let tail = tail.clone();
++        req.into_body().into_data_stream().inspect_ok(move |chunk| {
++            if let Ok(mut tail) = tail.lock() {
++                tail.push(chunk);
++            }
+         })
+-        .try_collect::<Vec<u64>>()
+-        .await?;
++    };
++    let mut multipart = multer::Multipart::new(body, boundary.clone());
++    let mut parts = 0usize;
+ 
+-    let return_path = req
++    loop {
++        let field = match multipart.next_field().await {
++            Ok(Some(field)) => field,
++            Ok(None) => break,
++            Err(e) => {
++                return Err(RuntimeError::MultipartError(multipart_message(&e)).into_response());
++            }
++        };
++        parts += 1;
++
++        handle_multipart(
++            field,
++            non_canonicalized_target_dir.clone(),
++            conf.overwrite_files,
++            conf.mkdir_enabled,
++            conf.show_hidden,
++            !conf.no_symlinks,
++        )
++        .await
++        .map_err(IntoResponse::into_response)?;
++    }
++
++    // A body with no parts in it never held an upload: it ran out before the first one
++    // began, whatever it spent its length on.
++    if parts == 0 {
++        return Err(
++            RuntimeError::MultipartError("Multipart stream is incomplete".to_string())
++                .into_response(),
++        );
++    }
++
++    let terminated = tail
++        .lock()
++        .map(|tail| tail.closing_delimiter_terminated(&boundary))
++        .unwrap_or(true);
++    if !terminated {
++        return Err(
++            RuntimeError::MultipartError("Multipart boundary is not found".to_string())
++                .into_response(),
++        );
++    }
++
++    Ok(())
++}
++
++/// Reads the multipart boundary out of the request's content type.
++///
++/// The type only has to *carry* a boundary; it is not required to be `form-data`,
++/// which keeps a `multipart/mixed` body readable rather than rejected on sight.
++///
++/// Each way of failing is reported separately, since a request that said nothing about
++/// its type and one that said something unreadable are different mistakes.
++fn boundary(req: &Request) -> Result<String, String> {
++    let content_type = req
+         .headers()
+-        .get(header::REFERER)
+-        .and_then(|h| h.to_str().ok())
+-        .unwrap_or("/");
++        .get(header::CONTENT_TYPE)
++        .ok_or("No Content-Type header found")?;
++
++    let content_type = content_type
++        .to_str()
++        .ok()
++        .and_then(|value| value.parse::<mime::Mime>().ok())
++        .ok_or("Can not parse Content-Type header")?;
++
++    content_type
++        .get_param(mime::BOUNDARY)
++        .map(|boundary| boundary.as_str().to_owned())
++        .ok_or_else(|| "Multipart boundary is not found".to_string())
++}
++
++/// A bare plain-text error, for failures that are not [`RuntimeError`]s.
++fn plain_error(message: String) -> Response {
++    crate::errors::log_error_chain(message.clone());
+ 
+-    Ok(HttpResponse::SeeOther()
+-        .append_header((header::LOCATION, return_path))
+-        .finish())
++    (
++        StatusCode::BAD_REQUEST,
++        [(
++            header::CONTENT_TYPE,
++            header::HeaderValue::from_static("text/plain; charset=utf-8"),
++        )],
++        message,
++    )
++        .into_response()
+ }
+diff --git a/src/file_response.rs b/src/file_response.rs
+new file mode 100644
+index 0000000..6e4de10
+--- /dev/null
++++ b/src/file_response.rs
+@@ -0,0 +1,634 @@
++//! Serving a single file over HTTP: content typing, validators, and byte ranges.
++//!
++//! This is miniserve's own static-file responder. Everything it emits is derived from
++//! the file's metadata and the request headers, so a file's identity on the wire
++//! (`ETag`, `Last-Modified`) tracks the file as it is on disk right now.
++
++use std::io;
++use std::path::Path;
++use std::time::{SystemTime, UNIX_EPOCH};
++
++use axum::{
++    body::Body,
++    http::{
++        header::{self, HeaderMap, HeaderValue},
++        Method, StatusCode,
++    },
++    response::{IntoResponse, Response},
++};
++use tokio::fs::File;
++use tokio_util::io::ReaderStream;
++
++/// The MIME types miniserve declares as UTF-8.
++///
++/// Only these six get a `charset=utf-8` parameter. It is a fixed list rather than a
++/// rule about `text/*`, because that is what browsers were promised historically:
++/// `text/markdown` and friends are served without a charset.
++const UTF8_TYPES: &[(&str, &str)] = &[
++    ("text", "plain"),
++    ("text", "html"),
++    ("text", "css"),
++    ("text", "csv"),
++    ("text", "tab-separated-values"),
++    ("application", "javascript"),
++];
++
++/// The `application/*` subtypes browsers can display, so they are shown rather than
++/// downloaded. Every other `application/*` subtype is sent as an attachment.
++const INLINE_APPLICATION_SUBTYPES: &[&str] = &["javascript", "json", "wasm", "xhtml+xml"];
++
++/// Everything a response says *about* a file, as opposed to its contents.
++///
++/// Kept apart from the open handle so that the headers a file produces can be worked
++/// out (and tested) without touching a filesystem.
++#[derive(Clone, Debug)]
++pub struct FileMeta {
++    /// The name shown to the client, taken from the path on disk.
++    name: String,
++    len: u64,
++    modified: Option<SystemTime>,
++    /// Inode, when the platform has one; part of the `ETag` so that replacing a file
++    /// with a same-sized, same-mtime copy still invalidates caches.
++    #[cfg(unix)]
++    inode: u64,
++}
++
++impl FileMeta {
++    fn new(name: String, metadata: &std::fs::Metadata) -> Self {
++        Self {
++            name,
++            len: metadata.len(),
++            modified: metadata.modified().ok(),
++            #[cfg(unix)]
++            inode: {
++                use std::os::unix::fs::MetadataExt;
++                metadata.ino()
++            },
++        }
++    }
++
++    /// The `ETag` for this file: inode, size and modification time.
++    fn etag(&self) -> Option<String> {
++        let duration = self.modified?.duration_since(UNIX_EPOCH).ok()?;
++
++        #[cfg(unix)]
++        let etag = format!(
++            "\"{:x}:{:x}:{:x}:{:x}\"",
++            self.inode,
++            self.len,
++            duration.as_secs(),
++            duration.subsec_nanos()
++        );
++        #[cfg(not(unix))]
++        let etag = format!(
++            "\"{:x}:{:x}:{:x}\"",
++            self.len,
++            duration.as_secs(),
++            duration.subsec_nanos()
++        );
++
++        Some(etag)
++    }
++
++    /// Guesses the content type from the file extension.
++    fn mime(&self) -> mime::Mime {
++        mime_guess::from_path(&self.name).first_or_octet_stream()
++    }
++
++    /// The content type as sent, with a charset where miniserve declares one.
++    fn content_type(&self) -> HeaderValue {
++        let mime = self.mime();
++        let is_utf8 = UTF8_TYPES
++            .iter()
++            .any(|(top, sub)| mime.type_() == *top && mime.subtype() == *sub);
++
++        let rendered = if is_utf8 {
++            format!("{}; charset=utf-8", mime.essence_str())
++        } else {
++            mime.essence_str().to_owned()
++        };
++
++        HeaderValue::from_str(&rendered)
++            .unwrap_or_else(|_| HeaderValue::from_static("application/octet-stream"))
++    }
++
++    /// Whether the browser should display this type or download it.
++    fn is_inline(&self) -> bool {
++        let mime = self.mime();
++        match mime.type_().as_str() {
++            "image" | "text" | "audio" | "video" => true,
++            "application" => INLINE_APPLICATION_SUBTYPES.contains(&mime.subtype().as_str()),
++            _ => false,
++        }
++    }
++
++    /// `Content-Disposition`, naming the file for the client.
++    fn content_disposition(&self) -> HeaderValue {
++        let kind = if self.is_inline() {
++            "inline"
++        } else {
++            "attachment"
++        };
++
++        let mut rendered = format!("{kind}; filename=\"{}\"", escape_quoted(&self.name));
++
++        // A non-ASCII name cannot be expressed by `filename` alone, so it is also
++        // sent in the encoded form from RFC 5987 for clients that understand it.
++        if !self.name.is_ascii() {
++            rendered.push_str("; filename*=UTF-8''");
++            rendered.push_str(&encode_ext_value(&self.name));
++        }
++
++        HeaderValue::from_str(&rendered)
++            .unwrap_or_else(|_| HeaderValue::from_static("attachment"))
++    }
++
++    /// The headers that describe the file itself, and so travel with every answer
++    /// about it — including the ones that carry no body.
++    fn describing_headers(&self) -> HeaderMap {
++        let mut headers = HeaderMap::new();
++        headers.insert(header::CONTENT_TYPE, self.content_type());
++        headers.insert(header::CONTENT_DISPOSITION, self.content_disposition());
++        if let Some(etag) = self.etag() {
++            if let Ok(value) = HeaderValue::from_str(&etag) {
++                headers.insert(header::ETAG, value);
++            }
++        }
++        if let Some(modified) = self.modified {
++            if let Ok(value) = HeaderValue::from_str(&httpdate::fmt_http_date(modified)) {
++                headers.insert(header::LAST_MODIFIED, value);
++            }
++        }
++        headers.insert(header::ACCEPT_RANGES, HeaderValue::from_static("bytes"));
++        headers
++    }
++}
++
++/// A file that is ready to be turned into a response.
++pub struct FileResponse {
++    file: File,
++    meta: FileMeta,
++}
++
++impl FileResponse {
++    /// Opens `path` and reads the metadata the response depends on.
++    pub async fn open(path: impl AsRef<Path>) -> io::Result<Self> {
++        let path = path.as_ref();
++        let file = File::open(path).await?;
++        let metadata = file.metadata().await?;
++
++        // A directory opens successfully on Unix but cannot be read as a body.
++        if metadata.is_dir() {
++            return Err(io::Error::new(
++                io::ErrorKind::InvalidInput,
++                "path is a directory",
++            ));
++        }
++
++        let name = path
++            .file_name()
++            .map(|n| n.to_string_lossy().into_owned())
++            .unwrap_or_default();
++
++        Ok(Self {
++            file,
++            meta: FileMeta::new(name, &metadata),
++        })
++    }
++
++    /// Builds the response for `req_headers`, applying validators and any byte range.
++    pub async fn into_response(self, method: &Method, req_headers: &HeaderMap) -> Response {
++        let mut res = self.build(method, req_headers).await;
++
++        // The body came from a file, and a file can still be asked for by the byte even
++        // if this particular answer has been re-encoded on the way out.
++        res.extensions_mut().insert(crate::compress::Seekable);
++
++        // A range that was met is an offset into the stored bytes, so what went out is
++        // what is stored — whether or not any of it was sent. A range that could not be
++        // met is an error page like any other, and is encoded like one.
++        let met = req_headers.contains_key(header::RANGE)
++            && res.extensions().get::<crate::compress::Unsatisfiable>().is_none();
++        if met {
++            res.extensions_mut().insert(crate::compress::Verbatim);
++        }
++
++        res
++    }
++
++    /// Builds the response, in the order the range and the validators are answered in.
++    ///
++    /// The range is settled first: a range that cannot be met is the whole answer, and
++    /// beats any conditional the request also carried. A range that can be met describes
++    /// itself in `Content-Range` before the validators get their say, which is why a
++    /// conditional request that names a range is answered with the range it asked about
++    /// even though nothing is sent.
++    async fn build(self, method: &Method, req_headers: &HeaderMap) -> Response {
++        let Self { file, meta } = self;
++        let mut headers = meta.describing_headers();
++
++        let (start, end) = match parse_range(req_headers, meta.len) {
++            RangeOutcome::None => (0, meta.len.saturating_sub(1)),
++            RangeOutcome::Satisfiable { start, end } => (start, end),
++            RangeOutcome::Unsatisfiable => {
++                let mut res = (StatusCode::RANGE_NOT_SATISFIABLE, headers).into_response();
++                // The length goes out as `Content-Range` further out; see the type.
++                res.extensions_mut()
++                    .insert(crate::compress::Unsatisfiable(meta.len));
++                return res;
++            }
++        };
++
++        let ranged = req_headers.contains_key(header::RANGE);
++        let length = if meta.len == 0 { 0 } else { end - start + 1 };
++
++        if ranged {
++            headers.insert(
++                header::CONTENT_RANGE,
++                HeaderValue::from_str(&format!("bytes {start}-{end}/{}", meta.len))
++                    .expect("a byte range is always a valid header value"),
++            );
++        }
++
++        match evaluate_preconditions(req_headers, meta.etag().as_deref(), meta.modified) {
++            Precondition::Failed => {
++                return (StatusCode::PRECONDITION_FAILED, headers).into_response()
++            }
++            // A validator response describes the cached entity, so it must not claim
++            // a length for a body it does not send.
++            Precondition::NotModified => {
++                return (StatusCode::NOT_MODIFIED, headers, Body::new(NoBody)).into_response()
++            }
++            Precondition::Proceed => {}
++        }
++
++        headers.insert(
++            header::CONTENT_LENGTH,
++            HeaderValue::from_str(&length.to_string())
++                .expect("a byte count is always a valid header value"),
++        );
++
++        // A partial response is only partial when it leaves something out.
++        let status = if ranged && !(start == 0 && length == meta.len) {
++            StatusCode::PARTIAL_CONTENT
++        } else {
++            StatusCode::OK
++        };
++
++        // A HEAD is answered with the body attached and dropped by the HTTP layer
++        // rather than left off here, so that everything downstream — compression above
++        // all — sees the same response it would have seen for a GET. Leaving the body
++        // off would show through as a `HEAD` that declines to say how it would have
++        // been encoded.
++        let _ = method;
++
++        let body = match read_range(file, start, length).await {
++            Ok(body) => body,
++            Err(err) => {
++                log::error!("Failed to read {}: {err}", meta.name);
++                return StatusCode::INTERNAL_SERVER_ERROR.into_response();
++            }
++        };
++
++        (status, headers, body).into_response()
++    }
++}
++
++/// An empty body that declines to say it is empty.
++///
++/// A `304` describes a body it does not send, so it must not carry a length — and the
++/// length in a response is put there on the way out by whoever can see how long the body
++/// is. Reporting no exact size keeps that from happening, while ending the stream
++/// immediately keeps the answer from being framed as one that runs until the connection
++/// closes. A `HEAD` is answered with this for the same reason, once whatever the body had
++/// to say about itself has been said.
++pub struct NoBody;
++
++impl http_body::Body for NoBody {
++    type Data = bytes::Bytes;
++    type Error = std::convert::Infallible;
++
++    fn poll_frame(
++        self: std::pin::Pin<&mut Self>,
++        _cx: &mut std::task::Context<'_>,
++    ) -> std::task::Poll<Option<Result<http_body::Frame<Self::Data>, Self::Error>>> {
++        std::task::Poll::Ready(None)
++    }
++
++    fn is_end_stream(&self) -> bool {
++        true
++    }
++
++    fn size_hint(&self) -> http_body::SizeHint {
++        http_body::SizeHint::default()
++    }
++}
++
++/// Streams `length` bytes of `file` starting at `start`.
++async fn read_range(mut file: File, start: u64, length: u64) -> io::Result<Body> {
++    if start != 0 {
++        use tokio::io::AsyncSeekExt;
++        file.seek(io::SeekFrom::Start(start)).await?;
++    }
++
++    let stream = ReaderStream::new(tokio::io::AsyncReadExt::take(file, length));
++    Ok(Body::from_stream(stream))
++}
++
++/// Escapes a filename for the quoted-string form of a header parameter.
++fn escape_quoted(name: &str) -> String {
++    let mut out = String::with_capacity(name.len());
++    for c in name.chars() {
++        match c {
++            '"' => out.push_str("\\\""),
++            '\\' => out.push_str("\\\\"),
++            // Control characters cannot appear in a header value at all.
++            c if (c as u32) < 0x20 || c as u32 == 0x7f => {
++                let mut buf = [0u8; 4];
++                for byte in c.encode_utf8(&mut buf).as_bytes() {
++                    out.push_str(&format!("%{byte:02X}"));
++                }
++            }
++            c => out.push(c),
++        }
++    }
++    out
++}
++
++/// Percent-encodes a filename for the `filename*` form (RFC 5987 `ext-value`).
++fn encode_ext_value(name: &str) -> String {
++    /// The characters RFC 5987 allows to stand for themselves.
++    fn is_attr_char(byte: u8) -> bool {
++        byte.is_ascii_alphanumeric()
++            || matches!(
++                byte,
++                b'!' | b'#' | b'$' | b'&' | b'+' | b'-' | b'.' | b'^' | b'_' | b'`' | b'|' | b'~'
++            )
++    }
++
++    let mut out = String::with_capacity(name.len());
++    for &byte in name.as_bytes() {
++        if is_attr_char(byte) {
++            out.push(byte as char);
++        } else {
++            out.push_str(&format!("%{byte:02X}"));
++        }
++    }
++    out
++}
++
++/// What the request's conditional headers say should happen.
++enum Precondition {
++    Proceed,
++    NotModified,
++    Failed,
++}
++
++/// Applies the request's conditional headers in the order RFC 9110 lays out.
++///
++/// `If-Match` and `If-Unmodified-Since` guard against acting on a stale entity and so
++/// are answered with a failure; `If-None-Match` and `If-Modified-Since` ask whether a
++/// cached copy is still good and so are answered with "not modified". An unparseable
++/// date is treated as no date at all rather than as a failure.
++fn evaluate_preconditions(
++    headers: &HeaderMap,
++    etag: Option<&str>,
++    modified: Option<SystemTime>,
++) -> Precondition {
++    if let Some(if_match) = headers.get(header::IF_MATCH).and_then(|v| v.to_str().ok()) {
++        if !etag_matches(if_match, etag, false) {
++            return Precondition::Failed;
++        }
++    } else if let (Some(since), Some(modified)) =
++        (header_date(headers, header::IF_UNMODIFIED_SINCE), modified)
++    {
++        if seconds(modified) > seconds(since) {
++            return Precondition::Failed;
++        }
++    }
++
++    if let Some(if_none_match) = headers
++        .get(header::IF_NONE_MATCH)
++        .and_then(|v| v.to_str().ok())
++    {
++        return if etag_matches(if_none_match, etag, true) {
++            Precondition::NotModified
++        } else {
++            // An explicit etag question has been answered; the date is not consulted.
++            Precondition::Proceed
++        };
++    }
++
++    if let (Some(since), Some(modified)) =
++        (header_date(headers, header::IF_MODIFIED_SINCE), modified)
++    {
++        if seconds(modified) <= seconds(since) {
++            return Precondition::NotModified;
++        }
++    }
++
++    Precondition::Proceed
++}
++
++/// Whole seconds since the epoch, the resolution HTTP dates carry.
++fn seconds(time: SystemTime) -> u64 {
++    time.duration_since(UNIX_EPOCH)
++        .map(|d| d.as_secs())
++        .unwrap_or(0)
++}
++
++/// Parses an HTTP-date header, ignoring values that are not one.
++fn header_date(headers: &HeaderMap, name: header::HeaderName) -> Option<SystemTime> {
++    let value = headers.get(name)?.to_str().ok()?;
++    httpdate::parse_http_date(value).ok()
++}
++
++/// Matches an entity tag against an `If-Match`/`If-None-Match` list.
++///
++/// `weak` selects the weak comparison `If-None-Match` uses, where a `W/` prefix on
++/// either side is ignored.
++fn etag_matches(list: &str, etag: Option<&str>, weak: bool) -> bool {
++    let list = list.trim();
++    if list == "*" {
++        // `*` asks whether the entity exists at all, and it does.
++        return true;
++    }
++
++    let Some(etag) = etag else { return false };
++
++    list.split(',').any(|candidate| {
++        let candidate = candidate.trim();
++        if weak {
++            candidate.strip_prefix("W/").unwrap_or(candidate) == etag
++        } else {
++            candidate == etag
++        }
++    })
++}
++
++/// The result of looking for a byte range in the request.
++enum RangeOutcome {
++    None,
++    Satisfiable { start: u64, end: u64 },
++    Unsatisfiable,
++}
++
++/// Reads the `Range` header.
++///
++/// Only the first range of a list is served: a multipart range response is more work
++/// for every client than it saves, and a single range is what clients actually ask
++/// for. A range that falls outside the file is reported as unsatisfiable so the client
++/// learns the real length instead of silently getting the wrong bytes.
++fn parse_range(headers: &HeaderMap, len: u64) -> RangeOutcome {
++    let Some(value) = headers.get(header::RANGE) else {
++        return RangeOutcome::None;
++    };
++    let Ok(value) = value.to_str() else {
++        return RangeOutcome::Unsatisfiable;
++    };
++
++    match http_range::HttpRange::parse(value, len) {
++        Ok(ranges) => match ranges.first() {
++            Some(range) => RangeOutcome::Satisfiable {
++                start: range.start,
++                end: range.start + range.length - 1,
++            },
++            // A syntactically valid header that selects nothing.
++            None => RangeOutcome::Unsatisfiable,
++        },
++        Err(_) => RangeOutcome::Unsatisfiable,
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    use pretty_assertions::assert_eq;
++    use rstest::rstest;
++
++    #[rstest]
++    #[case("plain.txt", "inline", "text/plain; charset=utf-8")]
++    #[case("page.html", "inline", "text/html; charset=utf-8")]
++    #[case("style.css", "inline", "text/css; charset=utf-8")]
++    #[case("data.csv", "inline", "text/csv; charset=utf-8")]
++    #[case("script.js", "inline", "application/javascript; charset=utf-8")]
++    #[case("notes.md", "inline", "text/markdown")]
++    #[case("photo.png", "inline", "image/png")]
++    #[case("clip.mp4", "inline", "video/mp4")]
++    #[case("vector.svg", "inline", "image/svg+xml")]
++    #[case("data.json", "inline", "application/json")]
++    #[case("doc.pdf", "attachment", "application/pdf")]
++    #[case("bundle.zip", "attachment", "application/zip")]
++    #[case("mystery.unknownext", "attachment", "application/octet-stream")]
++    #[case("noextension", "attachment", "application/octet-stream")]
++    #[case("UPPER.TXT", "inline", "text/plain; charset=utf-8")]
++    fn content_type_and_disposition(
++        #[case] name: &str,
++        #[case] disposition: &str,
++        #[case] content_type: &str,
++    ) {
++        let meta = probe(name);
++        assert_eq!(meta.content_type(), content_type);
++        let actual = meta.content_disposition();
++        assert!(
++            actual.to_str().unwrap().starts_with(disposition),
++            "{name} should be {disposition}, got {actual:?}"
++        );
++    }
++
++    #[rstest]
++    #[case("simple.txt", r#"inline; filename="simple.txt""#)]
++    #[case(r#"quote".csv"#, r#"inline; filename="quote\".csv""#)]
++    #[case(r"back\slash.test", r#"attachment; filename="back\\slash.test""#)]
++    #[case("new\nline", r#"attachment; filename="new%0Aline""#)]
++    #[case("⎙.mp4", "inline; filename=\"⎙.mp4\"; filename*=UTF-8''%E2%8E%99.mp4")]
++    #[case(
++        "😀.data",
++        "attachment; filename=\"😀.data\"; filename*=UTF-8''%F0%9F%98%80.data"
++    )]
++    fn disposition_escaping(#[case] name: &str, #[case] expected: &str) {
++        assert_eq!(probe(name).content_disposition(), expected);
++    }
++
++    #[rstest]
++    #[case("bytes=0-9", Some((0, 9)))]
++    #[case("bytes= 0-9", Some((0, 9)))]
++    #[case("bytes=00-09", Some((0, 9)))]
++    #[case("bytes=100-", Some((100, 4199)))]
++    #[case("bytes=-20", Some((4180, 4199)))]
++    #[case("bytes=0-", Some((0, 4199)))]
++    #[case("bytes=0-99999", Some((0, 4199)))]
++    #[case("bytes=0-4,10-14", Some((0, 4)))]
++    #[case("bytes=4200-", None)]
++    #[case("bytes=-0", None)]
++    #[case("bytes=20-10", None)]
++    #[case("bytes=abc", None)]
++    #[case("items=0-10", None)]
++    fn ranges(#[case] value: &str, #[case] expected: Option<(u64, u64)>) {
++        let mut headers = HeaderMap::new();
++        headers.insert(header::RANGE, HeaderValue::from_str(value).unwrap());
++        let actual = match parse_range(&headers, 4200) {
++            RangeOutcome::Satisfiable { start, end } => Some((start, end)),
++            RangeOutcome::Unsatisfiable => None,
++            RangeOutcome::None => panic!("a Range header was set"),
++        };
++        assert_eq!(actual, expected);
++    }
++
++    #[test]
++    fn unparseable_dates_are_ignored() {
++        // The weekday has to agree with the date, or the value is not a date.
++        let mut headers = HeaderMap::new();
++        headers.insert(
++            header::IF_UNMODIFIED_SINCE,
++            HeaderValue::from_static("Wed, 21 Oct 2001 07:28:00 GMT"),
++        );
++        assert!(header_date(&headers, header::IF_UNMODIFIED_SINCE).is_none());
++
++        headers.insert(
++            header::IF_UNMODIFIED_SINCE,
++            HeaderValue::from_static("Sun, 21 Oct 2001 07:28:00 GMT"),
++        );
++        assert!(header_date(&headers, header::IF_UNMODIFIED_SINCE).is_some());
++    }
++
++    #[rstest]
++    #[case("\"abc\"", true)]
++    #[case("*", true)]
++    #[case("\"x\", \"abc\"", true)]
++    #[case("W/\"abc\"", true)]
++    #[case("\"nope\"", false)]
++    fn weak_etag_matching(#[case] list: &str, #[case] expected: bool) {
++        assert_eq!(etag_matches(list, Some("\"abc\""), true), expected);
++    }
++
++    #[test]
++    fn etag_shape() {
++        let meta = FileMeta {
++            name: "test.txt".to_owned(),
++            len: 14,
++            modified: Some(UNIX_EPOCH + std::time::Duration::from_secs(1623760496)),
++            #[cfg(unix)]
++            inode: 42463056,
++        };
++        #[cfg(unix)]
++        assert_eq!(meta.etag().unwrap(), "\"287ef50:e:60c89e70:0\"");
++        #[cfg(not(unix))]
++        assert_eq!(meta.etag().unwrap(), "\"e:60c89e70:0\"");
++        assert_eq!(
++            httpdate::fmt_http_date(meta.modified.unwrap()),
++            "Tue, 15 Jun 2021 12:34:56 GMT"
++        );
++    }
++
++    /// File metadata with no file behind it, for testing header derivation.
++    fn probe(name: &str) -> FileMeta {
++        FileMeta {
++            name: name.to_owned(),
++            len: 0,
++            modified: None,
++            #[cfg(unix)]
++            inode: 0,
++        }
++    }
++}
+diff --git a/src/listing.rs b/src/listing.rs
+index 64cdaca..e8ee961 100644
+--- a/src/listing.rs
++++ b/src/listing.rs
+@@ -1,9 +1,13 @@
+ #![allow(clippy::format_push_string)]
+ use std::io;
+-use std::path::{Component, Path};
++use std::path::{Component, Path, PathBuf};
+ use std::time::SystemTime;
+ 
+-use actix_web::{dev::ServiceResponse, web::Query, HttpMessage, HttpRequest, HttpResponse};
++use axum::{
++    body::Body,
++    http::{header, HeaderName, HeaderValue, StatusCode, Uri},
++    response::{IntoResponse, Response},
++};
+ use bytesize::ByteSize;
+ use clap::ValueEnum;
+ use comrak::{markdown_to_html, ComrakOptions};
+@@ -11,11 +15,14 @@ use percent_encoding::{percent_decode_str, utf8_percent_encode};
+ use regex::Regex;
+ use serde::Deserialize;
+ use strum::{Display, EnumString};
++use tokio_stream::wrappers::ReceiverStream;
+ 
+ use crate::archive::ArchiveMethod;
+ use crate::auth::CurrentUser;
++use crate::conn::ConnectionInfo;
+ use crate::errors::{self, RuntimeError};
+ use crate::renderer;
++use crate::MiniserveConfigRef;
+ 
+ use self::percent_encode_sets::PATH_SEGMENT;
+ 
+@@ -146,45 +153,77 @@ impl Breadcrumb {
+     }
+ }
+ 
+-pub async fn file_handler(req: HttpRequest) -> actix_web::Result<actix_files::NamedFile> {
+-    let path = &req.app_data::<crate::MiniserveConfig>().unwrap().path;
+-    actix_files::NamedFile::open(path).map_err(Into::into)
++/// Everything the listing needs to know about the request that asked for it.
++///
++/// The listing is rendered from an owned snapshot rather than from the live request so
++/// that it stays an ordinary function: given these facts, it produces this page.
++pub struct ListingContext {
++    /// The configuration in force.
++    pub conf: MiniserveConfigRef,
++
++    /// The directory on disk being listed.
++    pub dir: PathBuf,
++
++    /// The request path as it arrived, still percent-encoded. Links are built from it.
++    pub raw_path: String,
++
++    /// The full request target, path and query, for the absolute URI in the footer.
++    pub uri: Uri,
++
++    /// Where the request came from, as far as it and any proxy in front of us say.
++    pub conn: ConnectionInfo,
++
++    /// The authenticated user, when there is one.
++    pub current_user: Option<CurrentUser>,
+ }
+ 
+ /// List a directory and renders a HTML file accordingly
+ /// Adapted from https://docs.rs/actix-web/0.7.13/src/actix_web/fs.rs.html#564
+-pub fn directory_listing(
+-    dir: &actix_files::Directory,
+-    req: &HttpRequest,
+-) -> io::Result<ServiceResponse> {
+-    let extensions = req.extensions();
+-    let current_user: Option<&CurrentUser> = extensions.get::<CurrentUser>();
+-
+-    let conf = req.app_data::<crate::MiniserveConfig>().unwrap();
++pub fn directory_listing(context: ListingContext) -> io::Result<Response> {
++    let ListingContext {
++        conf,
++        dir,
++        raw_path,
++        uri,
++        conn,
++        current_user,
++    } = context;
++    let current_user = current_user.as_ref();
++
+     if conf.disable_indexing {
+-        return Ok(ServiceResponse::new(
+-            req.clone(),
+-            HttpResponse::NotFound()
+-                .content_type(mime::TEXT_PLAIN_UTF_8)
+-                .body("File not found."),
+-        ));
++        return Ok((
++            StatusCode::NOT_FOUND,
++            [(
++                header::CONTENT_TYPE,
++                HeaderValue::from_static("text/plain; charset=utf-8"),
++            )],
++            "File not found.",
++        )
++            .into_response());
+     }
+-    let serve_path = req.path();
++    let serve_path = raw_path.as_str();
+ 
+     let base = Path::new(serve_path);
+     let random_route_abs = format!("/{}", conf.route_prefix);
+-    let abs_uri = {
+-        let res = http::Uri::builder()
+-            .scheme(req.connection_info().scheme())
+-            .authority(req.connection_info().host())
+-            .path_and_query(req.uri().to_string())
+-            .build();
+-        match res {
+-            Ok(uri) => uri,
+-            Err(err) => return Ok(ServiceResponse::from_err(err, req.clone())),
++    let abs_uri = match conn.absolute_uri(&uri.to_string()) {
++        Ok(uri) => uri,
++        // The scheme and host may have come from headers, so they need not be
++        // something a URI can hold. That is a fact about the request, not about us.
++        Err(err) => {
++            return Ok(errors::unthemed(
++                (
++                    StatusCode::INTERNAL_SERVER_ERROR,
++                    [(
++                        header::CONTENT_TYPE,
++                        HeaderValue::from_static("text/plain; charset=utf-8"),
++                    )],
++                    err.to_string(),
++                )
++                    .into_response(),
++            ))
+         }
+     };
+-    let is_root = base.parent().is_none() || Path::new(&req.path()) == Path::new(&random_route_abs);
++    let is_root = base.parent().is_none() || Path::new(serve_path) == Path::new(&random_route_abs);
+ 
+     let encoded_dir = match base.strip_prefix(random_route_abs) {
+         Ok(c_d) => Path::new("/").join(c_d),
+@@ -194,10 +233,7 @@ pub fn directory_listing(
+     .to_string();
+ 
+     let breadcrumbs = {
+-        let title = conf
+-            .title
+-            .clone()
+-            .unwrap_or_else(|| req.connection_info().host().into());
++        let title = conf.title.clone().unwrap_or_else(|| conn.host().to_owned());
+ 
+         let decoded = percent_decode_str(&encoded_dir).decode_utf8_lossy();
+ 
+@@ -232,13 +268,13 @@ pub fn directory_listing(
+         res
+     };
+ 
+-    let query_params = extract_query_parameters(req);
++    let query_params = extract_query_parameters(uri.query().unwrap_or_default());
+     let mut entries: Vec<Entry> = Vec::new();
+     let mut readme: Option<(String, String)> = None;
+     let readme_rx: Regex = Regex::new("^readme([.](md|txt))?$").unwrap();
+ 
+-    for entry in dir.path.read_dir()? {
+-        if dir.is_visible(&entry) || conf.show_hidden {
++    for entry in dir.read_dir()? {
++        if is_visible(&entry) || conf.show_hidden {
+             let entry = entry?;
+             // show file url as relative to static path
+             let file_name = entry.file_name().to_string_lossy().to_string();
+@@ -338,33 +374,37 @@ pub fn directory_listing(
+ 
+     if let Some(archive_method) = query_params.download {
+         if !archive_method.is_enabled(conf.tar_enabled, conf.tar_gz_enabled, conf.zip_enabled) {
+-            return Ok(ServiceResponse::new(
+-                req.clone(),
+-                HttpResponse::Forbidden()
+-                    .content_type(mime::TEXT_PLAIN_UTF_8)
+-                    .body("Archive creation is disabled."),
+-            ));
++            return Ok((
++                StatusCode::FORBIDDEN,
++                [(
++                    header::CONTENT_TYPE,
++                    HeaderValue::from_static("text/plain; charset=utf-8"),
++                )],
++                "Archive creation is disabled.",
++            )
++                .into_response());
+         }
+         log::info!(
+             "Creating an archive ({extension}) of {path}...",
+             extension = archive_method.extension(),
+-            path = &dir.path.display().to_string()
++            path = &dir.display().to_string()
+         );
+ 
+         let file_name = format!(
+             "{}.{}",
+-            dir.path.file_name().unwrap().to_str().unwrap(),
++            dir.file_name().unwrap().to_str().unwrap(),
+             archive_method.extension()
+         );
+ 
+         // We will create the archive in a separate thread, and stream the content using a pipe.
+-        // The pipe is made of a futures channel, and an adapter to implement the `Write` trait.
++        // The pipe is made of a channel, and an adapter to implement the `Write` trait.
+         // Include 10 messages of buffer for erratic connection speeds.
+-        let (tx, rx) = futures::channel::mpsc::channel::<io::Result<actix_web::web::Bytes>>(10);
++        let (tx, rx) = tokio::sync::mpsc::channel::<io::Result<bytes::Bytes>>(10);
+         let pipe = crate::pipe::Pipe::new(tx);
+ 
+-        // Start the actual archive creation in a separate thread.
+-        let dir = dir.path.to_path_buf();
++        // Start the actual archive creation in a separate thread. It has to be a thread
++        // rather than a task: the archive writers are blocking, and the pipe's sends
++        // block in turn to hold the archiver back when the client cannot keep up.
+         let skip_symlinks = conf.no_symlinks;
+         std::thread::spawn(move || {
+             if let Err(err) = archive_method.create_archive(dir, skip_symlinks, pipe) {
+@@ -372,41 +412,67 @@ pub fn directory_listing(
+             }
+         });
+ 
+-        Ok(ServiceResponse::new(
+-            req.clone(),
+-            HttpResponse::Ok()
+-                .content_type(archive_method.content_type())
+-                .append_header(("Content-Transfer-Encoding", "binary"))
+-                .append_header((
+-                    "Content-Disposition",
+-                    format!("attachment; filename={file_name:?}"),
+-                ))
+-                .body(actix_web::body::BodyStream::new(rx)),
+-        ))
++        let mut res = Response::new(Body::from_stream(ReceiverStream::new(rx)));
++        let headers = res.headers_mut();
++        headers.insert(
++            header::CONTENT_TYPE,
++            HeaderValue::from_str(&archive_method.content_type())
++                .expect("an archive content type is always a valid header value"),
++        );
++        headers.insert(
++            HeaderName::from_static("content-transfer-encoding"),
++            HeaderValue::from_static("binary"),
++        );
++        headers.insert(
++            header::CONTENT_DISPOSITION,
++            HeaderValue::from_str(&format!("attachment; filename={file_name:?}"))
++                .unwrap_or_else(|_| HeaderValue::from_static("attachment")),
++        );
++        Ok(res)
+     } else {
+-        Ok(ServiceResponse::new(
+-            req.clone(),
+-            HttpResponse::Ok().content_type(mime::TEXT_HTML_UTF_8).body(
+-                renderer::page(
+-                    entries,
+-                    readme,
+-                    &abs_uri,
+-                    is_root,
+-                    query_params,
+-                    &breadcrumbs,
+-                    &encoded_dir,
+-                    conf,
+-                    current_user,
+-                )
+-                .into_string(),
+-            ),
+-        ))
++        Ok((
++            [(
++                header::CONTENT_TYPE,
++                HeaderValue::from_static("text/html; charset=utf-8"),
++            )],
++            renderer::page(
++                entries,
++                readme,
++                &abs_uri,
++                is_root,
++                query_params,
++                &breadcrumbs,
++                &encoded_dir,
++                &conf,
++                current_user,
++            )
++            .into_string(),
++        )
++            .into_response())
+     }
+ }
+ 
+-pub fn extract_query_parameters(req: &HttpRequest) -> ListingQueryParameters {
+-    match Query::<ListingQueryParameters>::from_query(req.query_string()) {
+-        Ok(Query(query_params)) => query_params,
++/// Whether a directory entry belongs in a listing at all.
++///
++/// Hidden entries are dealt with by the caller, which knows whether they were asked
++/// for. What is filtered here is everything that is not a file, a directory or a link
++/// to one: a socket or a device node has no meaningful size, date or download.
++fn is_visible(entry: &io::Result<std::fs::DirEntry>) -> bool {
++    entry.as_ref().is_ok_and(|entry| {
++        entry
++            .file_name()
++            .to_str()
++            .is_some_and(|name| !name.starts_with('.'))
++            && entry.metadata().is_ok_and(|metadata| {
++                let file_type = metadata.file_type();
++                file_type.is_dir() || file_type.is_file() || file_type.is_symlink()
++            })
++    })
++}
++
++pub fn extract_query_parameters(query: &str) -> ListingQueryParameters {
++    match serde_urlencoded::from_str::<ListingQueryParameters>(query) {
++        Ok(query_params) => query_params,
+         Err(e) => {
+             let err = RuntimeError::ParseError("query parameters".to_string(), e.to_string());
+             errors::log_error_chain(err.to_string());
+diff --git a/src/main.rs b/src/main.rs
+index aa40585..6b229f2 100644
+--- a/src/main.rs
++++ b/src/main.rs
+@@ -1,16 +1,14 @@
+ use std::io::{self, IsTerminal, Write};
+ use std::net::{IpAddr, SocketAddr, TcpListener};
++use std::sync::Arc;
+ use std::thread;
+ use std::time::Duration;
+ 
+-use actix_files::NamedFile;
+-use actix_web::{
+-    dev::{fn_service, ServiceRequest, ServiceResponse},
+-    http::header::ContentType,
+-    middleware, web, App, HttpRequest, HttpResponse, Responder,
+-};
+-use actix_web_httpauth::middleware::HttpAuthentication;
+ use anyhow::Result;
++use axum::{
++    middleware::{from_fn, from_fn_with_state},
++    Router,
++};
+ use clap::{crate_version, CommandFactory, Parser};
+ use colored::*;
+ use fast_qr::QRBuilder;
+@@ -19,20 +17,34 @@ use log::{error, warn};
+ mod archive;
+ mod args;
+ mod auth;
++mod compress;
+ mod config;
++mod conn;
+ mod consts;
++mod dispatch;
+ mod errors;
+ mod file_op;
++mod file_response;
+ mod file_utils;
+ mod listing;
++mod middleware;
+ mod pipe;
+ mod renderer;
++mod serve_path;
+ 
+-use crate::config::MiniserveConfig;
+-use crate::errors::{RuntimeError, StartupError};
++use crate::config::{MiniserveConfig, MiniserveConfigRef};
++use crate::errors::StartupError;
+ 
+ static STYLESHEET: &str = grass::include!("data/style.scss");
+ 
++/// What every handler is given, and what nothing has to be rebuilt to reach.
++#[derive(Clone)]
++pub struct AppState {
++    pub conf: MiniserveConfigRef,
++    /// The compiled stylesheet, including whichever themes were chosen at startup.
++    pub stylesheet: Arc<String>,
++}
++
+ fn main() -> Result<()> {
+     let args = args::CliArgs::parse();
+ 
+@@ -60,7 +72,7 @@ fn main() -> Result<()> {
+     Ok(())
+ }
+ 
+-#[actix_web::main(miniserve)]
++#[tokio::main(flavor = "multi_thread")]
+ async fn run(miniserve_config: MiniserveConfig) -> Result<(), StartupError> {
+     let log_level = if miniserve_config.verbose {
+         simplelog::LevelFilter::Info
+@@ -89,8 +101,6 @@ async fn run(miniserve_config: MiniserveConfig) -> Result<(), StartupError> {
+         ));
+     }
+ 
+-    let inside_config = miniserve_config.clone();
+-
+     let canon_path = miniserve_config
+         .path
+         .canonicalize()
+@@ -187,58 +197,30 @@ async fn run(miniserve_config: MiniserveConfig) -> Result<(), StartupError> {
+         .map(|sock| sock.to_string().green().bold().to_string())
+         .collect::<Vec<_>>();
+ 
+-    let stylesheet = web::Data::new(
++    let stylesheet = Arc::new(
+         [
+             STYLESHEET,
+-            inside_config.default_color_scheme.css(),
+-            inside_config.default_color_scheme_dark.css_dark().as_str(),
++            miniserve_config.default_color_scheme.css(),
++            miniserve_config.default_color_scheme_dark.css_dark().as_str(),
+         ]
+         .join("\n"),
+     );
+ 
+-    let srv = actix_web::HttpServer::new(move || {
+-        App::new()
+-            .wrap(configure_header(&inside_config.clone()))
+-            .app_data(inside_config.clone())
+-            .app_data(stylesheet.clone())
+-            .wrap_fn(errors::error_page_middleware)
+-            .wrap(middleware::Logger::default())
+-            .wrap(middleware::Condition::new(
+-                miniserve_config.compress_response,
+-                middleware::Compress::default(),
+-            ))
+-            .route(&inside_config.favicon_route, web::get().to(favicon))
+-            .route(&inside_config.css_route, web::get().to(css))
+-            .service(
+-                web::scope(&inside_config.route_prefix)
+-                    .wrap(middleware::Condition::new(
+-                        !inside_config.auth.is_empty(),
+-                        actix_web::middleware::Compat::new(HttpAuthentication::basic(
+-                            auth::handle_auth,
+-                        )),
+-                    ))
+-                    .configure(|c| configure_app(c, &inside_config)),
+-            )
+-            .default_service(web::get().to(error_404))
++    let conf: MiniserveConfigRef = Arc::new(miniserve_config);
++    let app = build_app(AppState {
++        conf: conf.clone(),
++        stylesheet,
+     });
+ 
+-    let srv = socket_addresses.iter().try_fold(srv, |srv, addr| {
+-        let listener = create_tcp_listener(*addr)
+-            .map_err(|e| StartupError::IoError(format!("Failed to bind server to {addr}"), e))?;
+-
+-        #[cfg(feature = "tls")]
+-        let srv = match &miniserve_config.tls_rustls_config {
+-            Some(tls_config) => srv.listen_rustls(listener, tls_config.clone()),
+-            None => srv.listen(listener),
+-        };
+-
+-        #[cfg(not(feature = "tls"))]
+-        let srv = srv.listen(listener);
+-
+-        srv.map_err(|e| StartupError::IoError(format!("Failed to bind server to {addr}"), e))
+-    })?;
+-
+-    let srv = srv.shutdown_timeout(0).run();
++    // Every address is bound before any of them is served, so a port already in use is
++    // reported as a refusal to start rather than as a server that half works.
++    let listeners = socket_addresses
++        .iter()
++        .map(|addr| {
++            create_tcp_listener(*addr)
++                .map_err(|e| StartupError::IoError(format!("Failed to bind server to {addr}"), e))
++        })
++        .collect::<Result<Vec<_>, _>>()?;
+ 
+     println!("Bound to {}", display_sockets.join(", "));
+ 
+@@ -254,7 +236,7 @@ async fn run(miniserve_config: MiniserveConfig) -> Result<(), StartupError> {
+     );
+ 
+     // print QR code to terminal
+-    if miniserve_config.show_qrcode && io::stdout().is_terminal() {
++    if conf.show_qrcode && io::stdout().is_terminal() {
+         for url in display_urls
+             .iter()
+             .filter(|url| !url.contains("//127.0.0.1:") && !url.contains("//[::1]:"))
+@@ -275,7 +257,60 @@ async fn run(miniserve_config: MiniserveConfig) -> Result<(), StartupError> {
+         println!("Quit by pressing CTRL-C");
+     }
+ 
+-    srv.await
++    serve(listeners, app, &conf).await
++}
++
++/// Serves `app` on every bound listener until one of them fails.
++///
++/// The listeners are separate servers sharing one router, which is how a single
++/// miniserve answers on both an IPv4 and an IPv6 socket.
++async fn serve(
++    listeners: Vec<TcpListener>,
++    app: Router,
++    conf: &MiniserveConfigRef,
++) -> Result<(), StartupError> {
++    #[cfg(feature = "tls")]
++    let tls = conf
++        .tls_rustls_config
++        .clone()
++        .map(|config| axum_server::tls_rustls::RustlsConfig::from_config(Arc::new(config)));
++
++    #[cfg(not(feature = "tls"))]
++    let tls: Option<()> = {
++        let _ = conf;
++        None
++    };
++
++    let servers = listeners.into_iter().map(|listener| {
++        // Connection info is asked for by name in the listing footer and in the access
++        // log, so it has to be put where a handler can find it.
++        let service = app.clone().into_make_service_with_connect_info::<SocketAddr>();
++
++        let tls = tls.clone();
++        async move {
++            match tls {
++                #[cfg(feature = "tls")]
++                Some(tls) => {
++                    axum_server::from_tcp_rustls(listener, tls)
++                        .map(conn::Timed)
++                        .serve(service)
++                        .await
++                }
++                #[cfg(not(feature = "tls"))]
++                Some(()) => unreachable!("TLS is not compiled in"),
++                None => {
++                    axum_server::from_tcp(listener)
++                        .map(conn::Timed)
++                        .serve(service)
++                        .await
++                }
++            }
++        }
++    });
++
++    futures_util::future::try_join_all(servers)
++        .await
++        .map(|_| ())
+         .map_err(|e| StartupError::IoError("".to_owned(), e))
+ }
+ 
+@@ -296,102 +331,24 @@ fn create_tcp_listener(addr: SocketAddr) -> io::Result<TcpListener> {
+     Ok(TcpListener::from(socket))
+ }
+ 
+-fn configure_header(conf: &MiniserveConfig) -> middleware::DefaultHeaders {
+-    conf.header.iter().flatten().fold(
+-        middleware::DefaultHeaders::new(),
+-        |headers, (header_name, header_value)| headers.add((header_name, header_value)),
+-    )
+-}
+-
+-/// Configures the Actix application
++/// Assembles the one router the server runs.
+ ///
+-/// This is where we configure the app to serve an index file, the file listing, or a single file.
+-fn configure_app(app: &mut web::ServiceConfig, conf: &MiniserveConfig) {
+-    let dir_service = || {
+-        let mut files = actix_files::Files::new("", &conf.path);
+-
+-        // Use specific index file if one was provided.
+-        if let Some(ref index_file) = conf.index {
+-            files = files.index_file(index_file.to_string_lossy());
+-            // Handle SPA option.
+-            //
+-            // Note: --spa requires --index in clap.
+-            if conf.spa {
+-                files = files.default_handler(
+-                    NamedFile::open(conf.path.join(index_file))
+-                        .expect("Can't open SPA index file."),
+-                );
+-            }
+-        }
+-
+-        // Handle --pretty-urls options.
+-        //
+-        // We rewrite the request to append ".html" to the path and serve the file. If the
+-        // path ends with a `/`, we remove it before appending ".html".
+-        //
+-        // This is done to allow for pretty URLs, e.g. "/about" instead of "/about.html".
+-        if conf.pretty_urls {
+-            files = files.default_handler(fn_service(|req: ServiceRequest| async {
+-                let (req, _) = req.into_parts();
+-                let conf = req
+-                    .app_data::<MiniserveConfig>()
+-                    .expect("Could not get miniserve config");
+-                let mut path_base = req.path()[1..].to_string();
+-                if path_base.ends_with('/') {
+-                    path_base.pop();
+-                }
+-                if !path_base.ends_with("html") {
+-                    path_base = format!("{}.html", path_base);
+-                }
+-                let file = NamedFile::open_async(conf.path.join(path_base)).await?;
+-                let res = file.into_response(&req);
+-                Ok(ServiceResponse::new(req, res))
+-            }));
+-        }
+-
+-        if conf.show_hidden {
+-            files = files.use_hidden_files();
+-        }
+-
+-        let base_path = conf.path.clone();
+-        let no_symlinks = conf.no_symlinks;
+-        files
+-            .show_files_listing()
+-            .files_listing_renderer(listing::directory_listing)
+-            .prefer_utf8(true)
+-            .redirect_to_slash_directory()
+-            .path_filter(move |path, _| {
+-                // deny symlinks if conf.no_symlinks
+-                !(no_symlinks && base_path.join(path).is_symlink())
+-            })
+-    };
+-
+-    if conf.path.is_file() {
+-        // Handle single files
+-        app.service(web::resource(["", "/"]).route(web::to(listing::file_handler)));
+-    } else {
+-        if conf.file_upload {
+-            // Allow file upload
+-            app.service(web::resource("/upload").route(web::post().to(file_op::upload_file)));
+-        }
+-        // Handle directories
+-        app.service(dir_service());
+-    }
+-}
+-
+-async fn error_404(req: HttpRequest) -> Result<HttpResponse, RuntimeError> {
+-    Err(RuntimeError::RouteNotFoundError(req.path().to_string()))
+-}
+-
+-async fn favicon() -> impl Responder {
+-    let logo = include_str!("../data/logo.svg");
+-    HttpResponse::Ok()
+-        .insert_header(ContentType(mime::IMAGE_SVG))
+-        .body(logo)
+-}
+-
+-async fn css(stylesheet: web::Data<String>) -> impl Responder {
+-    HttpResponse::Ok()
+-        .insert_header(ContentType(mime::TEXT_CSS))
+-        .body(stylesheet.to_string())
++/// Requests pass through the layers in the order they are listed here, which is why
++/// they are listed in that order and applied in reverse: what negotiates the encoding
++/// has to see the request before what compresses the body, and both have to be able to
++/// speak about a response the routes have already produced.
++fn build_app(state: AppState) -> Router {
++    let conf = state.conf.clone();
++
++    Router::new()
++        .fallback(dispatch::dispatch)
++        .layer(from_fn_with_state(conf.clone(), auth::handle_auth))
++        .layer(from_fn_with_state(
++            conf.clone(),
++            middleware::default_headers_layer,
++        ))
++        .layer(from_fn_with_state(conf.clone(), errors::error_page_layer))
++        .layer(from_fn(middleware::access_log_layer))
++        .layer(from_fn_with_state(conf, compress::negotiate_layer))
++        .with_state(state)
+ }
+diff --git a/src/middleware.rs b/src/middleware.rs
+new file mode 100644
+index 0000000..2ad2548
+--- /dev/null
++++ b/src/middleware.rs
+@@ -0,0 +1,193 @@
++//! The two layers that have something to say about every response.
++//!
++//! Both of them are about what surrounds an answer rather than what it is: the headers
++//! the operator asked to be present, and the record of the exchange having happened.
++
++use std::pin::Pin;
++use std::task::{Context, Poll};
++use std::time::Instant;
++
++use axum::{
++    body::Body,
++    extract::{Request, State},
++    http::{header, HeaderMap, StatusCode},
++    middleware::Next,
++    response::Response,
++};
++use bytes::Bytes;
++use http_body::{Body as HttpBody, Frame, SizeHint};
++
++use crate::{config::MiniserveConfigRef, conn::peer_ip};
++
++/// Adds the `--header` values, without displacing anything already there.
++///
++/// A header miniserve itself decided is the more informed answer — a file's own
++/// `content-type` outranks a blanket one — so these fill gaps rather than overwrite.
++/// The same reasoning applies among the values themselves: where two `--header`
++/// arguments name the same header, the first has already filled the gap by the time
++/// the second is considered.
++pub async fn default_headers_layer(
++    State(conf): State<MiniserveConfigRef>,
++    req: Request,
++    next: Next,
++) -> Response {
++    let mut res = next.run(req).await;
++
++    for (name, value) in conf.header.iter().flatten() {
++        if !is_settable(name, &res) {
++            continue;
++        }
++        if !res.headers().contains_key(name) {
++            res.headers_mut().insert(name, value.clone());
++        }
++    }
++
++    res
++}
++
++/// Whether a header is one an operator gets to fill in on this response.
++///
++/// Three of them describe how the response is put on the connection rather than what it
++/// says, and so are not the operator's to decide. Whether the connection lives on
++/// afterwards is settled per connection, and never taken from a configured value at all.
++/// The two that delimit the body are taken while the body's length is known — either would
++/// contradict the length that is actually sent, and a response that contradicts its own
++/// framing is one no client can read.
++fn is_settable(name: &header::HeaderName, res: &Response) -> bool {
++    if name == header::CONNECTION {
++        return false;
++    }
++    if name == header::CONTENT_LENGTH || name == header::TRANSFER_ENCODING {
++        return !length_is_settled(res);
++    }
++
++    true
++}
++
++/// Whether this response will go out with its length declared.
++///
++/// A body whose size is known is measured and announced, so the length counts as settled
++/// even while the header is not on the response yet — and a body that reads from a file is
++/// such a body without being able to say so, having only a length its headers already
++/// carry. What is left is the response that describes a body without sending one, which is
++/// framed with no length at all: there the gap is real, and a value of the operator's
++/// fills it.
++fn length_is_settled(res: &Response) -> bool {
++    res.headers().contains_key(header::CONTENT_LENGTH) || res.body().size_hint().exact().is_some()
++}
++
++/// Logs one line per request, once the response body has been delivered in full.
++///
++/// The line is written when the body is dropped rather than when the response is
++/// returned, so a slow download is reported with the time it actually took and the
++/// number of bytes that actually went out.
++pub async fn access_log_layer(req: Request, next: Next) -> Response {
++    let record = Record::new(&req);
++
++    let res = next.run(req).await;
++    let (parts, body) = res.into_parts();
++
++    // A body of declared length is reported at that length even when it is not sent,
++    // which is what makes a `HEAD` log the size of the file it asked about.
++    let declared = parts
++        .headers
++        .get(header::CONTENT_LENGTH)
++        .and_then(|value| value.to_str().ok())
++        .and_then(|value| value.parse::<u64>().ok());
++
++    let logged = Logged {
++        inner: body,
++        status: parts.status,
++        declared,
++        counted: 0,
++        record,
++    };
++
++    Response::from_parts(parts, Body::new(logged))
++}
++
++/// Everything the log line needs that is known before the response exists.
++struct Record {
++    peer: String,
++    request_line: String,
++    referer: String,
++    user_agent: String,
++    start: Instant,
++}
++
++impl Record {
++    fn new(req: &Request) -> Self {
++        Self {
++            // The address the connection came from, not the one a forwarding header
++            // claims: this is a record of what happened, and what happened is a
++            // connection from a peer.
++            peer: peer_ip(req).unwrap_or_else(|| "-".to_owned()),
++            request_line: format!("{} {} {:?}", req.method(), req.uri(), req.version()),
++            referer: header_or_dash(req.headers(), header::REFERER),
++            user_agent: header_or_dash(req.headers(), header::USER_AGENT),
++            start: Instant::now(),
++        }
++    }
++}
++
++/// A header's value, or `-` for one that is absent or unreadable.
++fn header_or_dash(headers: &HeaderMap, name: header::HeaderName) -> String {
++    headers
++        .get(name)
++        .and_then(|value| value.to_str().ok())
++        .unwrap_or("-")
++        .to_owned()
++}
++
++/// A response body that counts what passes through it and logs once it is done.
++struct Logged {
++    inner: Body,
++    status: StatusCode,
++    declared: Option<u64>,
++    counted: u64,
++    record: Record,
++}
++
++impl HttpBody for Logged {
++    type Data = Bytes;
++    type Error = axum::Error;
++
++    fn poll_frame(
++        self: Pin<&mut Self>,
++        cx: &mut Context<'_>,
++    ) -> Poll<Option<Result<Frame<Self::Data>, Self::Error>>> {
++        let this = self.get_mut();
++        let polled = Pin::new(&mut this.inner).poll_frame(cx);
++
++        if let Poll::Ready(Some(Ok(frame))) = &polled {
++            if let Some(data) = frame.data_ref() {
++                this.counted += data.len() as u64;
++            }
++        }
++
++        polled
++    }
++
++    fn size_hint(&self) -> SizeHint {
++        self.inner.size_hint()
++    }
++
++    fn is_end_stream(&self) -> bool {
++        self.inner.is_end_stream()
++    }
++}
++
++impl Drop for Logged {
++    fn drop(&mut self) {
++        log::info!(
++            "{} \"{}\" {} {} \"{}\" \"{}\" {:.6}",
++            self.record.peer,
++            self.record.request_line,
++            self.status.as_u16(),
++            self.declared.unwrap_or(self.counted),
++            self.record.referer,
++            self.record.user_agent,
++            self.record.start.elapsed().as_secs_f64(),
++        );
++    }
++}
+diff --git a/src/pipe.rs b/src/pipe.rs
+index 51f094a..155e378 100644
+--- a/src/pipe.rs
++++ b/src/pipe.rs
+@@ -1,12 +1,10 @@
+ //! Define an adapter to implement `std::io::Write` on `Sender<Bytes>`.
+ use std::io::{self, Error, ErrorKind, Write};
+ 
+-use actix_web::web::{Bytes, BytesMut};
+-use futures::channel::mpsc::Sender;
+-use futures::executor::block_on;
+-use futures::sink::SinkExt;
++use bytes::{Bytes, BytesMut};
++use tokio::sync::mpsc::Sender;
+ 
+-/// Adapter to implement the `std::io::Write` trait on a `Sender<Bytes>` from a futures channel.
++/// Adapter to implement the `std::io::Write` trait on a `Sender<Bytes>` from a tokio channel.
+ ///
+ /// It uses an intermediate buffer to transfer packets.
+ pub struct Pipe {
+@@ -24,19 +22,17 @@ impl Pipe {
+     }
+ }
+ 
+-impl Drop for Pipe {
+-    fn drop(&mut self) {
+-        let _ = block_on(self.dest.close());
+-    }
+-}
+-
+ impl Write for Pipe {
+     fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
+         // We are given a slice of bytes we do not own, so we must start by copying it.
+         self.bytes.extend_from_slice(buf);
+ 
+-        // Then, take the buffer and send it in the channel.
+-        block_on(self.dest.send(Ok(self.bytes.split().into())))
++        // Then, take the buffer and send it in the channel. `blocking_send` waits for
++        // room in the channel, which is what makes a slow client slow the archiver down
++        // instead of letting the whole archive pile up in memory. It is only legal
++        // outside an async runtime, and archive creation always runs on its own thread.
++        self.dest
++            .blocking_send(Ok(self.bytes.split().freeze()))
+             .map_err(|e| Error::new(ErrorKind::UnexpectedEof, e))?;
+ 
+         // Return how much we sent - all of it.
+@@ -44,6 +40,6 @@ impl Write for Pipe {
+     }
+ 
+     fn flush(&mut self) -> io::Result<()> {
+-        block_on(self.dest.flush()).map_err(|e| Error::new(ErrorKind::UnexpectedEof, e))
++        Ok(())
+     }
+ }
+diff --git a/src/renderer.rs b/src/renderer.rs
+index b691bca..0ffee65 100644
+--- a/src/renderer.rs
++++ b/src/renderer.rs
+@@ -1,6 +1,6 @@
+ use std::time::SystemTime;
+ 
+-use actix_web::http::StatusCode;
++use axum::http::{StatusCode, Uri};
+ use chrono::{DateTime, Local};
+ use chrono_humanize::Humanize;
+ use clap::{crate_name, crate_version, ValueEnum};
+@@ -9,7 +9,6 @@ use fast_qr::{
+     qr::QRCodeError,
+     QRBuilder,
+ };
+-use http::Uri;
+ use maud::{html, Markup, PreEscaped, DOCTYPE};
+ use strum::{Display, IntoEnumIterator};
+ 
+diff --git a/src/serve_path.rs b/src/serve_path.rs
+new file mode 100644
+index 0000000..9f9d9e8
+--- /dev/null
++++ b/src/serve_path.rs
+@@ -0,0 +1,192 @@
++//! Turning a request path into a path below the served directory.
++//!
++//! A URL path is not a filesystem path: it is percent-encoded, it may contain `..`,
++//! and it may name things the filesystem would happily accept but that we would
++//! rather not serve. This module is the single place where that translation happens,
++//! so there is exactly one answer to "which file does this URL mean".
++
++use std::path::PathBuf;
++
++use percent_encoding::percent_decode_str;
++
++/// Why a request path cannot name a file.
++///
++/// The messages are the ones clients already see, so they are part of the interface
++/// and not just diagnostics.
++#[derive(Debug, PartialEq, Eq)]
++pub enum PathError {
++    /// A segment began with a character that would change what the path means.
++    StartsWith(char),
++
++    /// A segment ended with a character that some filesystems treat specially.
++    EndsWith(char),
++
++    /// A segment contained a separator, which means the encoding was hiding one.
++    Contains(char),
++}
++
++impl std::fmt::Display for PathError {
++    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
++        match self {
++            // The unbalanced punctuation is deliberate: these are the strings clients
++            // have always been shown, down to the missing colon in the last one.
++            Self::StartsWith(c) => write!(f, "segment started with invalid character: ({c:?})"),
++            Self::EndsWith(c) => write!(f, "segment ended with invalid character: ({c:?})"),
++            Self::Contains(c) => write!(f, "segment contained invalid character ({c:?})"),
++        }
++    }
++}
++
++/// Resolves a URL path to a relative path below the served directory.
++///
++/// `hidden` allows segments that begin with a dot. The path is decoded as a whole
++/// before anything else looks at it, so an encoded separator is caught rather than
++/// smuggled into a segment: `/a%2fb` is rejected, it does not become `a/b`.
++pub fn resolve(path: &str, hidden: bool) -> Result<PathBuf, PathError> {
++    let decoded = percent_decode_str(path).decode_utf8_lossy();
++
++    // Decoding must not have introduced separators. Counting them over the whole
++    // path is what makes `/..%2fb` a separator complaint rather than a dot complaint:
++    // the shape of the path is settled before any segment is judged.
++    if decoded.matches('/').count() != path.matches('/').count() {
++        return Err(PathError::Contains('/'));
++    }
++
++    let mut buf = PathBuf::new();
++
++    for segment in decoded.split('/') {
++        if segment == ".." {
++            buf.pop();
++            continue;
++        }
++        if segment.is_empty() {
++            continue;
++        }
++
++        check_segment(segment, hidden)?;
++        buf.push(segment);
++    }
++
++    Ok(buf)
++}
++
++/// Rejects a single segment that would name something we will not serve.
++fn check_segment(segment: &str, hidden: bool) -> Result<(), PathError> {
++    if segment.starts_with('.') && !hidden {
++        return Err(PathError::StartsWith('.'));
++    }
++    // A leading `*` is not a glob to us, but it is to plenty of things downstream.
++    if segment.starts_with('*') {
++        return Err(PathError::StartsWith('*'));
++    }
++    if segment.ends_with(':') {
++        return Err(PathError::EndsWith(':'));
++    }
++    if segment.ends_with('<') {
++        return Err(PathError::EndsWith('<'));
++    }
++    if segment.ends_with('>') {
++        return Err(PathError::EndsWith('>'));
++    }
++    if segment.contains('/') {
++        return Err(PathError::Contains('/'));
++    }
++
++    Ok(())
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    use pretty_assertions::assert_eq;
++    use rstest::rstest;
++
++    fn ok(path: &str) -> String {
++        resolve(path, false).unwrap().display().to_string()
++    }
++
++    #[rstest]
++    #[case("/", "")]
++    #[case("/test.txt", "test.txt")]
++    #[case("/dira/test.txt", "dira/test.txt")]
++    // Empty segments collapse.
++    #[case("//test.txt", "test.txt")]
++    #[case("/dira//", "dira")]
++    // `..` pops, and popping past the root is not an escape.
++    #[case("/dira/../test.txt", "test.txt")]
++    #[case("/%2e%2e/test.txt", "test.txt")]
++    #[case("/..", "")]
++    #[case("/../", "")]
++    #[case("/../../etc/passwd", "etc/passwd")]
++    // Percent-decoding happens, including of characters we would otherwise reject
++    // when they arrive raw.
++    #[case("/a%20b.txt", "a b.txt")]
++    #[case("/%64ira/test.txt", "dira/test.txt")]
++    // A backslash is an ordinary character in a name on the platforms we serve.
++    #[case("/foo%5Cbar.test", "foo\\bar.test")]
++    fn resolves(#[case] path: &str, #[case] expected: &str) {
++        assert_eq!(ok(path), expected);
++    }
++
++    #[rstest]
++    #[case("/.hidden", PathError::StartsWith('.'))]
++    #[case("/.", PathError::StartsWith('.'))]
++    #[case("/dira/./", PathError::StartsWith('.'))]
++    #[case("/....//test.txt", PathError::StartsWith('.'))]
++    #[case("/*star", PathError::StartsWith('*'))]
++    #[case("/colon:", PathError::EndsWith(':'))]
++    #[case("/lt<", PathError::EndsWith('<'))]
++    #[case("/gt>", PathError::EndsWith('>'))]
++    // An encoded separator is caught by the whole-path count, before segments matter.
++    #[case("/%2ftest.txt", PathError::Contains('/'))]
++    #[case("/dira%2ftest.txt", PathError::Contains('/'))]
++    // Notably a separator complaint, not a dot complaint: the count comes first.
++    #[case("/..%2ftest.txt", PathError::Contains('/'))]
++    fn rejects(#[case] path: &str, #[case] expected: PathError) {
++        assert_eq!(resolve(path, false).unwrap_err(), expected);
++    }
++
++    #[test]
++    fn hidden_files_are_allowed_on_request() {
++        assert_eq!(resolve("/.hidden_file1", true).unwrap().display().to_string(), ".hidden_file1");
++        assert_eq!(
++            resolve("/.hidden_dir2/test.txt", true).unwrap().display().to_string(),
++            ".hidden_dir2/test.txt"
++        );
++        // The other rules still apply.
++        assert_eq!(resolve("/*star", true).unwrap_err(), PathError::StartsWith('*'));
++        // `/.` still resolves to the directory itself, it just no longer errors.
++        assert_eq!(resolve("/.", true).unwrap().display().to_string(), ".");
++    }
++
++    #[test]
++    fn invalid_utf8_decodes_lossily_rather_than_failing() {
++        // `%ff` is not valid UTF-8. It must not become an error: it becomes a name
++        // that simply does not exist, and the caller reports it as missing.
++        let resolved = resolve("/%ff", false).unwrap();
++        assert_eq!(resolved.display().to_string(), "\u{fffd}");
++    }
++
++    #[rstest]
++    #[case("/a:b/c.txt")]
++    #[case("/a<b/c.txt")]
++    fn a_special_character_inside_a_segment_is_fine(#[case] path: &str) {
++        assert!(resolve(path, false).is_ok(), "{path} should resolve");
++    }
++
++    #[test]
++    fn messages_are_the_ones_clients_are_shown() {
++        assert_eq!(
++            PathError::StartsWith('.').to_string(),
++            "segment started with invalid character: ('.')"
++        );
++        assert_eq!(
++            PathError::EndsWith(':').to_string(),
++            "segment ended with invalid character: (':')"
++        );
++        assert_eq!(
++            PathError::Contains('/').to_string(),
++            "segment contained invalid character ('/')"
++        );
++    }
++}

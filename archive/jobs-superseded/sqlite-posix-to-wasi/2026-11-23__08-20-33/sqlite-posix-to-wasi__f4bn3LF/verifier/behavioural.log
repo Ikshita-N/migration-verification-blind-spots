@@ -1,0 +1,24 @@
+[swerefactor] behavioural: 7 module(s) for pf01-sqlite-wasi-port
+[swerefactor] behavioural suite: 7 module(s), repo=/tmp/graded/workspace/repo
+[swerefactor]   [build] bash /tests/behavioural/modules/build/run.sh
+[swerefactor]   [build] 3/3 passed in 36.9s (exit 0)
+[swerefactor]   [artifact] bash /tests/behavioural/modules/artifact/run.sh
+[swerefactor]   [artifact] 7/7 passed in 1.1s (exit 0)
+[swerefactor]   [storage] bash /tests/behavioural/modules/storage/run.sh
+[swerefactor]   [storage] 131/131 passed in 14.4s (exit 0)
+[swerefactor]   [platform] bash /tests/behavioural/modules/platform/run.sh
+[swerefactor]   [platform] 77/79 passed in 5.2s (exit 1)
+[swerefactor]   [engine] bash /tests/behavioural/modules/engine/run.sh
+[swerefactor]   [engine] 1617/1617 passed in 122.9s (exit 0)
+[swerefactor]   [shell] bash /tests/behavioural/modules/shell/run.sh
+[swerefactor]   [shell] 482/482 passed in 43.1s (exit 0)
+[swerefactor]   [extensions] bash /tests/behavioural/modules/extensions/run.sh
+[swerefactor]   [extensions] 348/348 passed in 34.8s (exit 0)
+[swerefactor]   build                ok       rate 1.0000  3/3 check(s) passed, 3/3 scored  (module weight 0.04)
+[swerefactor]   artifact             ok       rate 1.0000  7/7 check(s) passed, 7/7 scored  (module weight 0.1)
+[swerefactor]   storage              ok       rate 1.0000  131/131 check(s) passed, 131/131 scored  (module weight 0.22)
+[swerefactor]   platform             ok       rate 0.9747  77/79 check(s) passed, 77/79 scored  (module weight 0.14)
+[swerefactor]   engine               ok       rate 1.0000  1617/1617 check(s) passed, 1617/1617 scored  (module weight 0.2)
+[swerefactor]   shell                ok       rate 1.0000  482/482 check(s) passed, 482/482 scored  (module weight 0.16)
+[swerefactor]   extensions           ok       rate 1.0000  348/348 check(s) passed, 348/348 scored  (module weight 0.14)
+[swerefactor] wrote /logs/verifier/behavioural.json

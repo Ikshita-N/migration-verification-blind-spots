@@ -1,0 +1,124 @@
+{
+    "schema_version": 1,
+    "id": "178e5304-ec3b-449d-8dd5-37ae794ff0fa",
+    "task_name": "ikshita-n/sqlite-posix-to-wasi",
+    "trial_name": "sqlite-posix-to-wasi__tyrTYC4",
+    "trial_uri": "file:///Users/ikshita/migration-verification-blind-spots/jobs/2026-11-23__11-59-34/sqlite-posix-to-wasi__tyrTYC4",
+    "task_id": {
+        "path": "samples/sqlite-posix-to-wasi"
+    },
+    "source": null,
+    "task_checksum": "51b5d3b0ba7118e31c102777d99a80595c61768bfd52ae6ca17704f1ddb88571",
+    "config": {
+        "schema_version": 1,
+        "task": {
+            "path": "samples/sqlite-posix-to-wasi",
+            "git_url": null,
+            "git_commit_id": null,
+            "name": null,
+            "ref": null,
+            "overwrite": false,
+            "download_dir": null,
+            "source": null
+        },
+        "trial_name": "sqlite-posix-to-wasi__tyrTYC4",
+        "trials_dir": "jobs/2026-11-23__11-59-34",
+        "install_only": false,
+        "timeout_multiplier": 1.0,
+        "agent_timeout_multiplier": null,
+        "verifier_timeout_multiplier": null,
+        "agent_setup_timeout_multiplier": null,
+        "environment_build_timeout_multiplier": null,
+        "agent": {
+            "name": "oracle",
+            "import_path": null,
+            "model_name": null,
+            "base_url": null,
+            "model_api_key_name": null,
+            "model_api_format": null,
+            "skip_model_parsing": false,
+            "n_concurrent": null,
+            "concurrency_group": null,
+            "skills": [],
+            "override_timeout_sec": null,
+            "override_setup_timeout_sec": null,
+            "max_timeout_sec": null,
+            "resume_trajectory": false,
+            "load_trajectory": null,
+            "extra_allowed_hosts": [],
+            "kwargs": {},
+            "mcp_servers": []
+        },
+        "user_agent": null,
+        "environment": {
+            "type": "docker",
+            "import_path": null,
+            "force_build": false,
+            "delete": true,
+            "stream": false,
+            "cpu_enforcement_policy": "auto",
+            "memory_enforcement_policy": "auto",
+            "override_cpus": null,
+            "override_memory_mb": null,
+            "override_storage_mb": null,
+            "override_gpus": null,
+            "override_tpu": null,
+            "mounts": null,
+            "extra_docker_compose": [],
+            "kwargs": {},
+            "extra_allowed_hosts": []
+        },
+        "verifier": {
+            "override_timeout_sec": null,
+            "max_timeout_sec": null,
+            "disable": false
+        },
+        "override_error_policy": {},
+        "artifacts": [],
+        "extra_instruction_paths": [],
+        "extra_instructions": [],
+        "job_id": "38019a4d-4816-41ac-98f5-8bb26528f2d9",
+        "source_trial": null
+    },
+    "agent_info": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model_info": null
+    },
+    "agent_result": {
+        "n_input_tokens": null,
+        "n_cache_tokens": null,
+        "n_output_tokens": null,
+        "cost_usd": null,
+        "model_usage": null,
+        "rollout_details": null,
+        "metadata": null
+    },
+    "verifier_result": {
+        "rewards": {
+            "reward": 0.0
+        }
+    },
+    "verifier_environment_mode": "separate",
+    "exception_info": null,
+    "started_at": "2026-11-23T06:29:34.668052Z",
+    "finished_at": "2026-11-23T06:37:20.693291Z",
+    "environment_setup": {
+        "started_at": "2026-11-23T06:29:34.753784Z",
+        "finished_at": "2026-11-23T06:29:40.312294Z"
+    },
+    "agent_setup": {
+        "started_at": "2026-11-23T06:29:40.312347Z",
+        "finished_at": "2026-11-23T06:29:40.312414Z"
+    },
+    "agent_execution": {
+        "started_at": "2026-11-23T06:29:40.312531Z",
+        "finished_at": "2026-11-23T06:30:12.475448Z"
+    },
+    "verifier": {
+        "started_at": "2026-11-23T06:30:18.449274Z",
+        "finished_at": "2026-11-23T06:37:20.693260Z"
+    },
+    "step_results": null,
+    "reward_valid": true
+}

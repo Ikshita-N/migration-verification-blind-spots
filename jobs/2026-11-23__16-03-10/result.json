@@ -1,0 +1,40 @@
+{
+    "schema_version": 1,
+    "id": "838f1cea-2ae4-4cd8-a56f-b271c2f79661",
+    "started_at": "2026-11-23T16:03:10.756969",
+    "updated_at": "2026-11-23T17:01:38.790286",
+    "finished_at": "2026-11-23T17:01:38.790286",
+    "n_total_trials": 1,
+    "stats": {
+        "n_completed_trials": 1,
+        "n_errored_trials": 0,
+        "n_running_trials": 0,
+        "n_pending_trials": 0,
+        "n_cancelled_trials": 0,
+        "n_retries": 0,
+        "evals": {
+            "claude-code__claude-sonnet-5-5__adhoc": {
+                "n_trials": 1,
+                "n_errors": 0,
+                "metrics": [
+                    {
+                        "mean": 0.0
+                    }
+                ],
+                "pass_at_k": {},
+                "reward_stats": {
+                    "reward": {
+                        "0.0": [
+                            "libsodium-autotools-to-cmake__V4LuTwx"
+                        ]
+                    }
+                },
+                "exception_stats": {}
+            }
+        },
+        "n_input_tokens": 27110336,
+        "n_cache_tokens": 26524772,
+        "n_output_tokens": 170111,
+        "cost_usd": 5.8173721999999985
+    }
+}

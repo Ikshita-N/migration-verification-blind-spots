@@ -1,0 +1,4 @@
+Inference credentials: 1 mappings across 1 trials
+claude-code / anthropic (1 trials): ANTHROPIC_API_KEY → ANTHROPIC_API_KEY; base URL=https://api.anthropic.com (ANTHROPIC_BASE_URL); API format=anthropic_messages (agent_default)
+Uploading environment/ to /app
+Running command: apt-get update && apt-get install -y curl nodejs npm procps

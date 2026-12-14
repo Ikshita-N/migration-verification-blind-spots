@@ -1,0 +1,373 @@
+{
+ "stage": "extended",
+ "status": "fail",
+ "passed": 68,
+ "total": 73,
+ "checks": [
+  {
+   "id": "build",
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "id": "types/tree '/ab+c/i ?? 1'",
+   "verdict": "fail",
+   "detail": "TS2740: Type '{}' is missing the following properties from type 'RegExp': exec, test, source, global, and 14 more."
+  },
+  {
+   "id": "types/tree '/re/ ?: 2'",
+   "verdict": "fail",
+   "detail": "TS2740: Type '{}' is missing the following properties from type 'RegExp': exec, test, source, global, and 14 more."
+  },
+  {
+   "id": "types/tree 'function($x)<n:n>{$x+1} ?: 0'",
+   "verdict": "fail",
+   "detail": "TS2741: Property 'validate' is missing in type '{ definition: string; }' but required in type 'FunctionSignature'."
+  },
+  {
+   "id": "types/tree 'function($x)<n:n>{$x+1} ?? 0'",
+   "verdict": "fail",
+   "detail": "TS2741: Property 'validate' is missing in type '{ definition: string; }' but required in type 'FunctionSignature'."
+  },
+  {
+   "id": "types/trees",
+   "verdict": "fail",
+   "detail": "3617/3621 trees type-check as ExprNode"
+  },
+  {
+   "id": "types/rejects type \"regexp\"",
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "id": "types/rejects type \"error\"",
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "id": "types/rejects type \"literal\"",
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "id": "types/rejects position on a path",
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "id": "types/rejects position on a parent",
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "id": "types/rejects then on a name",
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "id": "types/rejects steps on a binary",
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "id": "types/rejects body on a block",
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "id": "types/rejects steps on a condition",
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "id": "types/rejects lhs on a function",
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "id": "types/rejects value on a lambda",
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "id": "types/rejects steps on a sort",
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "id": "types/rejects lhs on a string",
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "id": "types/rejects expressions on a number",
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "id": "types/rejects steps on a variable",
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "id": "types/rejects procedure on a unary",
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "id": "types/rejects steps on an apply",
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "id": "types/rejects arguments on a bind",
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "id": "types/rejects value on a transform",
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "id": "types/rejects lhs on a regex",
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "id": "types/rejects rhs on a value",
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "id": "types/rejects body on a wildcard",
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "id": "types/rejects body on a partial",
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "id": "types/rejects value on a filter",
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "id": "types/rejects expr on an index",
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "id": "types/rejects path without steps",
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "id": "types/rejects binary without lhs",
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "id": "types/rejects binary without position",
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "id": "types/rejects function without procedure",
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "id": "types/rejects lambda without body",
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "id": "types/rejects condition without then",
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "id": "types/rejects block without expressions",
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "id": "types/rejects sort without terms",
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "id": "types/rejects parent without slot",
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "id": "types/rejects name without position",
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "id": "types/rejects string without value",
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "id": "types/rejects number without value",
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "id": "types/rejects unary without value",
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "id": "types/rejects bind without rhs",
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "id": "types/rejects transform without update",
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "id": "types/rejects filter without expr",
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "id": "types/rejects number value as a string",
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "id": "types/rejects string value as a number",
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "id": "types/rejects value node holding a string",
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "id": "types/rejects regex value as a string",
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "id": "types/rejects position as a string",
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "id": "types/rejects binary operator \".\"",
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "id": "types/rejects binary operator \"[\"",
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "id": "types/rejects binary operator \"~>\"",
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "id": "types/rejects unary operator \"+\"",
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "id": "types/rejects wildcard value \"**\"",
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "id": "types/rejects steps as a single node",
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "id": "types/rejects expressions as a single node",
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "id": "types/rejects signature as a string",
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "id": "types/rejects slot level as a string",
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "id": "types/rejects term descending as a string",
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "id": "types/rejects index value as a number",
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "id": "types/narrowing",
+   "verdict": "pass",
+   "detail": ""
+  },
+  {
+   "id": "types/unnarrowed-access-rejected",
+   "verdict": "pass",
+   "detail": "expected an error on line 5, got {5: [\"TS2339: Property 'steps' does not exist on type 'ExprNode'.\"]}"
+  },
+  {
+   "id": "types/esm-consumer",
+   "verdict": "pass",
+   "detail": "{}"
+  },
+  {
+   "id": "types/esm-misuse-rejected",
+   "verdict": "pass",
+   "detail": "expected an error on line 4, got {4: [\"TS2345: Argument of type 'number' is not assignable to parameter of type 'string'.\"]}"
+  },
+  {
+   "id": "types/cjs-nodenext-consumer",
+   "verdict": "pass",
+   "detail": "{}"
+  },
+  {
+   "id": "esm/import",
+   "verdict": "pass",
+   "detail": "{\"default_type\": \"function\", \"value\": \"6-X\", \"error\": null}"
+  },
+  {
+   "id": "esm/native",
+   "verdict": "pass",
+   "detail": "12 file(s) loaded; not ES modules: []"
+  },
+  {
+   "id": "browser/script",
+   "verdict": "pass",
+   "detail": "{\"added\":[\"jsonata\"],\"type\":\"function\",\"value\":\"a-b\"}\n"
+  },
+  {
+   "id": "browser/one-global",
+   "verdict": "pass",
+   "detail": "globals added: ['jsonata']"
+  },
+  {
+   "id": "same/results",
+   "verdict": "pass",
+   "detail": "10116/10116 evaluate() calls agree; []"
+  }
+ ]
+}

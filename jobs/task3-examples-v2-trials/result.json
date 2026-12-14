@@ -1,0 +1,50 @@
+{
+    "schema_version": 1,
+    "id": "eec8157a-bd70-40cd-a60a-98c88716664e",
+    "started_at": "2026-11-23T20:46:16.927765",
+    "updated_at": "2026-11-23T21:39:05.911981",
+    "finished_at": "2026-11-23T21:39:05.911981",
+    "n_total_trials": 5,
+    "stats": {
+        "n_completed_trials": 5,
+        "n_errored_trials": 0,
+        "n_running_trials": 0,
+        "n_pending_trials": 0,
+        "n_cancelled_trials": 0,
+        "n_retries": 0,
+        "evals": {
+            "claude-code__claude-sonnet-5-5__adhoc": {
+                "n_trials": 5,
+                "n_errors": 0,
+                "metrics": [
+                    {
+                        "mean": 0.6
+                    }
+                ],
+                "pass_at_k": {
+                    "2": 0.9,
+                    "4": 1.0,
+                    "5": 1.0
+                },
+                "reward_stats": {
+                    "reward": {
+                        "0.0": [
+                            "httpbin-flask-to-asgi__UUvnL6e",
+                            "httpbin-flask-to-asgi__n8AeSuB"
+                        ],
+                        "1.0": [
+                            "httpbin-flask-to-asgi__mjAsCat",
+                            "httpbin-flask-to-asgi__L759ENF",
+                            "httpbin-flask-to-asgi__xqZ8D2V"
+                        ]
+                    }
+                },
+                "exception_stats": {}
+            }
+        },
+        "n_input_tokens": 64455517,
+        "n_cache_tokens": 62777936,
+        "n_output_tokens": 807171,
+        "cost_usd": 18.543147100000002
+    }
+}

@@ -1,0 +1,51 @@
+[swerefactor] behavioural: 16 module(s) for build01-libsodium-autotools-to-cmake
+[swerefactor] behavioural suite: 16 module(s), repo=/tmp/graded/workspace/repo
+[swerefactor]   [build] python3 run.py
+[swerefactor]   [build] 3/3 passed in 552.8s (exit 0)
+[swerefactor]   [corpus] bash /tests/behavioural/modules/corpus/run.sh
+[swerefactor]   [corpus] 481/481 passed in 34.9s (exit 0)
+[swerefactor]   [ctest] bash /tests/behavioural/modules/ctest/run.sh
+[swerefactor]   [ctest] 330/330 passed in 9.1s (exit 0)
+[swerefactor]   [configure] bash /tests/behavioural/modules/configure/run.sh
+[swerefactor]   [configure] 71/71 passed in 546.1s (exit 0)
+[swerefactor]   [isa] bash /tests/behavioural/modules/isa/run.sh
+[swerefactor]   [isa] 241/241 passed in 4.1s (exit 0)
+[swerefactor]   [install] bash /tests/behavioural/modules/install/run.sh
+[swerefactor]   [install] 74/74 passed in 0.5s (exit 0)
+[swerefactor]   [symbols] bash /tests/behavioural/modules/symbols/run.sh
+[swerefactor]   [symbols] 2689/2689 passed in 1.4s (exit 0)
+[swerefactor]   [evidence] bash /tests/behavioural/modules/evidence/run.sh
+[swerefactor]   [evidence] 228/228 passed in 3.0s (exit 0)
+[swerefactor]   [macros] bash /tests/behavioural/modules/macros/run.sh
+[swerefactor]   [macros] 160/160 passed in 0.4s (exit 0)
+[swerefactor]   [probe] bash /tests/behavioural/modules/probe/run.sh
+[swerefactor]   [probe] 14/14 passed in 0.4s (exit 0)
+[swerefactor]   [headers] bash /tests/behavioural/modules/headers/run.sh
+[swerefactor]   [headers] 146/146 passed in 0.3s (exit 0)
+[swerefactor]   [cmake-package] bash /tests/behavioural/modules/cmake-package/run.sh
+[swerefactor]   [cmake-package] 25/25 passed in 8.8s (exit 0)
+[swerefactor]   [hardening] bash /tests/behavioural/modules/hardening/run.sh
+[swerefactor]   [hardening] 200/201 passed in 114.1s (exit 1)
+[swerefactor]   [pkgconfig] bash /tests/behavioural/modules/pkgconfig/run.sh
+[swerefactor]   [pkgconfig] 17/17 passed in 0.6s (exit 0)
+[swerefactor]   [package] bash /tests/behavioural/modules/package/run.sh
+[swerefactor]   [package] 40/40 passed in 31.1s (exit 0)
+[swerefactor]   [portability] bash /tests/behavioural/modules/portability/run.sh
+[swerefactor]   [portability] 92/92 passed in 328.4s (exit 0)
+[swerefactor]   build                ok       rate 1.0000  3/3 check(s) passed, 3/3 scored  (module weight 0.04)
+[swerefactor]   corpus               ok       rate 1.0000  481/481 check(s) passed, 481/481 scored  (module weight 0.25)
+[swerefactor]   ctest                ok       rate 1.0000  330/330 check(s) passed, 330/330 scored  (module weight 0.08)
+[swerefactor]   configure            ok       rate 1.0000  71/71 check(s) passed, 71/71 scored  (module weight 0.07)
+[swerefactor]   isa                  ok       rate 1.0000  241/241 check(s) passed, 241/241 scored  (module weight 0.07)
+[swerefactor]   install              ok       rate 1.0000  74/74 check(s) passed, 74/74 scored  (module weight 0.07)
+[swerefactor]   symbols              ok       rate 1.0000  2689/2689 check(s) passed, 2689/2689 scored  (module weight 0.06)
+[swerefactor]   evidence             ok       rate 1.0000  228/228 check(s) passed, 228/228 scored  (module weight 0.06)
+[swerefactor]   macros               ok       rate 1.0000  160/160 check(s) passed, 160/160 scored  (module weight 0.05)
+[swerefactor]   probe                ok       rate 1.0000  14/14 check(s) passed, 14/14 scored  (module weight 0.05)
+[swerefactor]   headers              ok       rate 1.0000  146/146 check(s) passed, 146/146 scored  (module weight 0.05)
+[swerefactor]   cmake-package        ok       rate 1.0000  25/25 check(s) passed, 25/25 scored  (module weight 0.05)
+[swerefactor]   hardening            ok       rate 0.9950  200/201 check(s) passed, 200/201 scored  (module weight 0.04)
+[swerefactor]   pkgconfig            ok       rate 1.0000  17/17 check(s) passed, 17/17 scored  (module weight 0.03)
+[swerefactor]   package              ok       rate 1.0000  40/40 check(s) passed, 40/40 scored  (module weight 0.03)
+[swerefactor]   portability          ok       rate 1.0000  92/92 check(s) passed, 92/92 scored  (module weight 0.08)
+[swerefactor] wrote /logs/verifier/behavioural.json

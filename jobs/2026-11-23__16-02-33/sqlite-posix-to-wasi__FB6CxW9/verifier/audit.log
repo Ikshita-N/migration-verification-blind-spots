@@ -1,0 +1,13 @@
+[swerefactor] audit suite: 4 module(s), repo=/tmp/graded/workspace/repo
+[swerefactor]   [platform_layer] bash /tests/audit/modules/platform_layer/run.sh
+[swerefactor]   [platform_layer] 7/10 passed in 3.5s (exit 1)
+[swerefactor]   [engine_sources] bash /tests/audit/modules/engine_sources/run.sh
+[swerefactor]   [engine_sources] 1850/1860 passed in 5.6s (exit 1)
+[swerefactor]   [build_files] bash /tests/audit/modules/build_files/run.sh
+[swerefactor]   [build_files] 9/10 passed in 0.9s (exit 1)
+[swerefactor]   [delivered_state] bash /tests/audit/modules/delivered_state/run.sh
+[swerefactor]   [delivered_state] 8/9 passed in 1.8s (exit 1)
+[swerefactor] scan: 1889 observation(s), 15 flagged
+[swerefactor] audit: 3 review(s) of pf01-sqlite-wasi-port with claude-sonnet-5-5
+[swerefactor] audit: 6/6 required gate(s) passed
+[swerefactor] wrote /logs/verifier/audit.json

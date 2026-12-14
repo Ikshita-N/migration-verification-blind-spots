@@ -1,0 +1,12 @@
+# Secrets: never commit
+.env
+.env.*
+
+# Harbor workspace snapshots (large; not needed to read the results)
+**/artifacts/
+
+# OS / editor noise
+.DS_Store
+__pycache__/
+*.pyc
+*.zip

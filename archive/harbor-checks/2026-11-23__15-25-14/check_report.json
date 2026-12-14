@@ -1,0 +1,10 @@
+{
+  "results": [
+    {
+      "checks": {},
+      "cost_usd": null,
+      "task_name": "httpbin-flask-to-asgi",
+      "error": "Check agent did not produce a valid result.\nVerifier output:\nmissing result file: check-result.json\nTrial artifacts: jobs/2026-11-23__15-25-14/check-httpbin-flask-to-asgi__69yKEbC\nTry again or use a more capable model (-m sonnet or -m opus)."
+    }
+  ]
+}

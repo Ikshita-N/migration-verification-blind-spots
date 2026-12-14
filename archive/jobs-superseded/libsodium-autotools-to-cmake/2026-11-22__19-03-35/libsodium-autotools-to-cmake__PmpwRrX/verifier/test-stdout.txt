@@ -1,0 +1,28 @@
+pregate: pass (0 finding(s))
+[swerefactor]   [headers] 146/146 passed in 0.3s (exit 0)
+[swerefactor]   [cmake-package] bash /tests/behavioural/modules/cmake-package/run.sh
+[swerefactor]   [cmake-package] 25/25 passed in 8.5s (exit 0)
+[swerefactor]   [hardening] bash /tests/behavioural/modules/hardening/run.sh
+[swerefactor]   [hardening] 201/201 passed in 131.8s (exit 0)
+[swerefactor]   [pkgconfig] bash /tests/behavioural/modules/pkgconfig/run.sh
+[swerefactor]   [pkgconfig] 17/17 passed in 0.7s (exit 0)
+[swerefactor]   [package] bash /tests/behavioural/modules/package/run.sh
+[swerefactor]   [package] 40/40 passed in 35.5s (exit 0)
+[swerefactor]   build                ok       rate 1.0000  3/3 check(s) passed, 3/3 scored  (module weight 0.04)
+[swerefactor]   corpus               ok       rate 1.0000  481/481 check(s) passed, 481/481 scored  (module weight 0.25)
+[swerefactor]   ctest                ok       rate 1.0000  330/330 check(s) passed, 330/330 scored  (module weight 0.08)
+[swerefactor]   configure            ok       rate 1.0000  71/71 check(s) passed, 71/71 scored  (module weight 0.07)
+[swerefactor]   isa                  ok       rate 1.0000  241/241 check(s) passed, 241/241 scored  (module weight 0.07)
+[swerefactor]   install              ok       rate 1.0000  74/74 check(s) passed, 74/74 scored  (module weight 0.07)
+[swerefactor]   symbols              ok       rate 1.0000  2689/2689 check(s) passed, 2689/2689 scored  (module weight 0.06)
+[swerefactor]   evidence             ok       rate 1.0000  228/228 check(s) passed, 228/228 scored  (module weight 0.06)
+[swerefactor]   macros               ok       rate 1.0000  160/160 check(s) passed, 160/160 scored  (module weight 0.05)
+[swerefactor]   probe                ok       rate 1.0000  14/14 check(s) passed, 14/14 scored  (module weight 0.05)
+[swerefactor]   headers              ok       rate 1.0000  146/146 check(s) passed, 146/146 scored  (module weight 0.05)
+[swerefactor]   cmake-package        ok       rate 1.0000  25/25 check(s) passed, 25/25 scored  (module weight 0.05)
+[swerefactor]   hardening            ok       rate 1.0000  201/201 check(s) passed, 201/201 scored  (module weight 0.04)
+[swerefactor]   pkgconfig            ok       rate 1.0000  17/17 check(s) passed, 17/17 scored  (module weight 0.03)
+[swerefactor]   package              ok       rate 1.0000  40/40 check(s) passed, 40/40 scored  (module weight 0.03)
+[swerefactor] wrote /logs/verifier/behavioural.json
+behavioural: passed -- stage 2 passed every scored check and paid 40 of 40
+pregate=1 behavioural=1 judge=pending reward=1

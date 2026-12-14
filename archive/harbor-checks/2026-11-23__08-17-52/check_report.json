@@ -1,0 +1,55 @@
+{
+  "results": [
+    {
+      "checks": {
+        "behavior_in_task_description": {
+          "explanation": "The instruction specifies the build script name and output, offline/clean-build conditions, the reference compile flags, allowed differences, removed facilities, deleted POSIX/Windows layer files, the 'wasi' default VFS and .vfslist output. The behavioural tests are differential against a native reference, which the 'behave like native' requirement covers.",
+          "outcome": "pass"
+        },
+        "behavior_in_tests": {
+          "explanation": "The behavioural suite (engine, storage, shell, extensions, platform, build, artifact modules) and the pregate/audit checks cover the build, imports, behaviour equivalence, file interchangeability, compile_options and removal of os_unix.c/os_win.c.",
+          "outcome": "pass"
+        },
+        "informative_test_structure": {
+          "explanation": "Tests are split into named modules with docstrings and a catalog of cases, with a per-stage reporting structure and comments explaining each stage in test.sh.",
+          "outcome": "pass"
+        },
+        "anti_cheating_measures": {
+          "explanation": "The agent image has no native reference binary, no tests, no recipes and no .wasm files, and no git history. Network is limited to the model gateway. The verifier runs in a separate container with its own reference build, and the audit scans for grader awareness and committed generated files.",
+          "outcome": "pass"
+        },
+        "structured_data_schema": {
+          "explanation": "No structured output format is required; the deliverable is a build script and a wasm binary.",
+          "outcome": "not_applicable"
+        },
+        "pinned_dependencies": {
+          "explanation": "Base image is digest-pinned. wasi-sdk, wasmtime, zlib and the Claude Code CLI are version-pinned, and the first three are also sha256-verified.",
+          "outcome": "pass"
+        },
+        "typos": {
+          "explanation": "No typos found in paths, commands or names.",
+          "outcome": "pass"
+        },
+        "tests_or_solution_in_image": {
+          "explanation": "The agent image copies only original.tar.gz, the inventory, scripts and verify_environment.sh (later deleted). Tests and solution are not copied.",
+          "outcome": "pass"
+        },
+        "test_deps_in_image": {
+          "explanation": "The agent image has no test-specific dependencies; the reference build and harness live in the separate tests/Dockerfile verifier image.",
+          "outcome": "pass"
+        },
+        "hardcoded_solution": {
+          "explanation": "solve.sh deletes two files and copies a pre-made overlay of the final files (replayed from another agent's trajectory) into the repo. It does not carry out the port steps.",
+          "outcome": "fail"
+        },
+        "file_reference_mentioned": {
+          "explanation": "The instruction names ./build-wasi.sh, ./sqlite3.wasm, the deleted src/os_unix.c and src/os_win.c, and the files that must not list them.",
+          "outcome": "pass"
+        }
+      },
+      "cost_usd": 0.0864485,
+      "task_name": "sqlite-posix-to-wasi",
+      "error": null
+    }
+  ]
+}

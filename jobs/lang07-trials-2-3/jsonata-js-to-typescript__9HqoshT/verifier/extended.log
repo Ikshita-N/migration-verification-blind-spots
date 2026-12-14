@@ -1,0 +1,4 @@
+extended: fail (68/71 checks)
+  FAIL types/tree 'function($x)<n:n>{$x+1} ?: 0': TS2741: Property 'validate' is missing in type '{ definition: string; }' but required in type 'ParsedSignature'.
+  FAIL types/tree 'function($x)<n:n>{$x+1} ?? 0': TS2741: Property 'validate' is missing in type '{ definition: string; }' but required in type 'ParsedSignature'.
+  FAIL types/trees: 3619/3621 trees type-check as ExprNode

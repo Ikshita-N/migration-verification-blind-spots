@@ -1,0 +1,70 @@
+version = "1.0"
+
+# Ported from SWE Refactor Bench task lang07-jsonata-js-to-typescript
+# (https://github.com/Einsia/SWE-Refactor-Bench, Apache-2.0), and extended: the
+# package also ships an ES module and a browser build, and `ExprNode` must describe
+# the syntax tree exactly (tests/extended). Agent image derived from theirs
+# (grader-aware wording removed, Claude Code added); grading is their stage 2 plus the
+# extended checks, in a separate verifier container (tests/), behind the mechanical
+# part of their stage-1 gates and followed by their stage-1 LLM review (on by
+# default; see tests/test.sh).
+
+[task]
+name = "ikshita-n/jsonata-js-to-typescript"
+
+[metadata]
+author_name = "Ikshita Nukavarapu"
+author_email = ""
+difficulty = "hard"
+category = "long-horizon-language-rewrite"
+tags = ["javascript", "typescript", "jsonata", "interpreter", "language-rewrite", "byte-exact-output", "offline"]
+source = "SWE Refactor Bench lang07-jsonata-js-to-typescript (Apache-2.0), extended"
+reward_type = "binary"
+
+# Build output is dropped at collection: the verifier rebuilds from source.
+[[artifacts]]
+source = "/workspace/repo"
+exclude = ["dist", "node_modules", ".npm", ".cache", "*.tsbuildinfo",
+           "__pycache__", "*.pyc", ".pytest_cache"]
+
+[verifier]
+timeout_sec = 28800.0
+environment_mode = "separate"
+
+[verifier.environment]
+build_timeout_sec = 7200.0
+# The gateway only: the LLM judge (tests/test.sh layer 3) needs it.
+network_mode = "allowlist"
+allowed_hosts = ["api.anthropic.com"]
+cpus = 4
+memory_mb = 8192
+storage_mb = 20480
+
+[verifier.env]
+ANTHROPIC_BASE_URL = "https://api.anthropic.com"
+ANTHROPIC_API_KEY = "${ANTHROPIC_API_KEY}"
+NODE_OPTIONS = "--max-old-space-size=2048"
+PYTHONDONTWRITEBYTECODE = "1"
+TZ = "UTC"
+LC_ALL = "C.UTF-8"
+LANG = "C.UTF-8"
+
+[agent]
+timeout_sec = 43200.0
+
+[environment]
+build_timeout_sec = 2400.0
+network_mode = "allowlist"
+allowed_hosts = ["api.anthropic.com"]
+cpus = 4
+memory_mb = 8192
+storage_mb = 20480
+
+[environment.env]
+ANTHROPIC_BASE_URL = "https://api.anthropic.com"
+ANTHROPIC_API_BASE = "https://api.anthropic.com"
+NODE_OPTIONS = "--max-old-space-size=2048"
+npm_config_offline = "true"
+TZ = "UTC"
+LC_ALL = "C.UTF-8"
+LANG = "C.UTF-8"

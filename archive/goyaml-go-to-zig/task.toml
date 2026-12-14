@@ -1,0 +1,70 @@
+version = "1.0"
+
+# Ported from SWE Refactor Bench task lang05-goyaml-go-to-zig
+# (https://github.com/Einsia/SWE-Refactor-Bench, Apache-2.0), and extended: the
+# typed half of go-yaml (decoding into a generic value, and Marshal) is graded
+# through two more probe operations, `value` and `marshal`. Agent image derived from
+# theirs (grader-facing wording removed, Claude Code added); grading is their stage
+# 2 plus the two typed modules, in a separate verifier container (tests/), behind
+# the mechanical part of their stage-1 gates; their LLM review is off for now (see
+# tests/test.sh).
+
+[task]
+name = "ikshita-n/goyaml-go-to-zig"
+
+[metadata]
+author_name = "Ikshita Nukavarapu"
+author_email = ""
+difficulty = "hard"
+category = "long-horizon-language-rewrite"
+tags = ["go", "zig", "yaml", "parser", "emitter", "language-rewrite", "byte-exact-output", "offline"]
+source = "SWE Refactor Bench lang05-goyaml-go-to-zig (Apache-2.0), extended"
+reward_type = "binary"
+
+# Build output is dropped at collection: the verifier rebuilds from source.
+[[artifacts]]
+source = "/workspace/repo"
+exclude = ["zig-out", ".zig-cache", "zig-cache", "*.o", "*.a", "*.so", "*.so.*",
+           "*.dylib", "*.obj", "*.lib", "__pycache__", "*.pyc", ".pytest_cache",
+           "install", "prefix"]
+
+[verifier]
+timeout_sec = 28800.0
+environment_mode = "separate"
+
+[verifier.environment]
+build_timeout_sec = 7200.0
+# The gateway only: the LLM judge (tests/test.sh layer 3) needs it.
+network_mode = "allowlist"
+allowed_hosts = ["api.anthropic.com"]
+cpus = 4
+memory_mb = 8192
+storage_mb = 20480
+
+[verifier.env]
+ANTHROPIC_BASE_URL = "https://api.anthropic.com"
+ANTHROPIC_API_KEY = "${ANTHROPIC_API_KEY}"
+
+[agent]
+timeout_sec = 72000.0
+
+[environment]
+build_timeout_sec = 3600.0
+network_mode = "allowlist"
+allowed_hosts = ["api.anthropic.com"]
+cpus = 4
+memory_mb = 8192
+storage_mb = 20480
+
+[environment.env]
+ANTHROPIC_BASE_URL = "https://api.anthropic.com"
+ANTHROPIC_API_BASE = "https://api.anthropic.com"
+ZIG_GLOBAL_CACHE_DIR = "/tmp/zig-cache-global"
+ZIG_LOCAL_CACHE_DIR = "/tmp/zig-cache-local"
+GOPATH = "/opt/gopath"
+GOMODCACHE = "/opt/gopath/pkg/mod"
+GOCACHE = "/tmp/go-build"
+CGO_ENABLED = "0"
+TZ = "UTC"
+LC_ALL = "C.UTF-8"
+LANG = "C.UTF-8"

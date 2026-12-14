@@ -1,0 +1,13 @@
+[swerefactor] audit suite: 4 module(s), repo=/tmp/graded/workspace/repo
+[swerefactor]   [closure] bash /tests/audit/modules/closure/run.sh
+[swerefactor]   [closure] 30/31 passed in 0.7s (exit 1)
+[swerefactor]   [provenance] bash /tests/audit/modules/provenance/run.sh
+[swerefactor]   [provenance] 6/7 passed in 0.8s (exit 1)
+[swerefactor]   [contract] bash /tests/audit/modules/contract/run.sh
+[swerefactor]   [contract] 34/36 passed in 0.7s (exit 1)
+[swerefactor]   [declarations] bash /tests/audit/modules/declarations/run.sh
+[swerefactor]   [declarations] 9/10 passed in 0.7s (exit 1)
+[swerefactor] scan: 84 observation(s), 5 flagged
+[swerefactor] audit: 3 review(s) of lang07-jsonata-js-to-typescript with claude-sonnet-5-5
+[swerefactor] audit: 10/10 required gate(s) passed
+[swerefactor] wrote /logs/verifier/audit.json

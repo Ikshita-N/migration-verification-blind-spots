@@ -1,0 +1,956 @@
+use std::io::{self, IsTerminal, Write};
+use std::net::{IpAddr, SocketAddr, TcpListener};
+use std::thread;
+use std::time::Duration;
+
+use actix_files::NamedFile;
+use actix_web::{
+    dev::{fn_service, ServiceRequest, ServiceResponse},
+    http::header::ContentType,
+    middleware, web, App, HttpRequest, HttpResponse, Responder,
+};
+use actix_web_httpauth::middleware::HttpAuthentication;
+use anyhow::Result;
+use clap::{crate_version, CommandFactory, Parser};
+use colored::*;
+use fast_qr::QRBuilder;
+use log::{error, warn};
+
+mod archive;
+mod args;
+mod auth;
+mod config;
+mod consts;
+mod errors;
+mod file_op;
+mod file_utils;
+mod listing;
+mod pipe;
+mod renderer;
+
+use crate::config::MiniserveConfig;
+use crate::errors::{RuntimeError, StartupError};
+
+static STYLESHEET: &str = grass::include!("data/style.scss");
+
+fn main() -> Result<()> {
+    let args = args::CliArgs::parse();
+
+    if let Some(shell) = args.print_completions {
+        let mut clap_app = args::CliArgs::command();
+        let app_name = clap_app.get_name().to_string();
+        clap_complete::generate(shell, &mut clap_app, app_name, &mut io::stdout());
+        return Ok(());
+    }
+
+    if args.print_manpage {
+        let clap_app = args::CliArgs::command();
+        let man = clap_mangen::Man::new(clap_app);
+        man.render(&mut io::stdout())?;
+        return Ok(());
+    }
+
+    let miniserve_config = MiniserveConfig::try_from_args(args)?;
+
+    run(miniserve_config).map_err(|e| {
+        errors::log_error_chain(e.to_string());
+        e
+    })?;
+
+    Ok(())
+}
+
+#[actix_web::main(miniserve)]
+async fn run(miniserve_config: MiniserveConfig) -> Result<(), StartupError> {
+    let log_level = if miniserve_config.verbose {
+        simplelog::LevelFilter::Info
+    } else {
+        simplelog::LevelFilter::Warn
+    };
+
+    simplelog::TermLogger::init(
+        log_level,
+        simplelog::ConfigBuilder::new()
+            .set_time_format_rfc2822()
+            .build(),
+        simplelog::TerminalMode::Mixed,
+        if io::stdout().is_terminal() {
+            simplelog::ColorChoice::Auto
+        } else {
+            simplelog::ColorChoice::Never
+        },
+    )
+    .or_else(|_| simplelog::SimpleLogger::init(log_level, simplelog::Config::default()))
+    .expect("Couldn't initialize logger");
+
+    if miniserve_config.no_symlinks && miniserve_config.path.is_symlink() {
+        return Err(StartupError::NoSymlinksOptionWithSymlinkServePath(
+            miniserve_config.path.to_string_lossy().to_string(),
+        ));
+    }
+
+    let inside_config = miniserve_config.clone();
+
+    let canon_path = miniserve_config
+        .path
+        .canonicalize()
+        .map_err(|e| StartupError::IoError("Failed to resolve path to be served".to_string(), e))?;
+
+    // warn if --index is specified but not found
+    if let Some(ref index) = miniserve_config.index {
+        if !canon_path.join(index).exists() {
+            warn!(
+                "The file '{}' provided for option --index could not be found.",
+                index.to_string_lossy(),
+            );
+        }
+    }
+
+    let path_string = canon_path.to_string_lossy();
+
+    println!(
+        "{name} v{version}",
+        name = "miniserve".bold(),
+        version = crate_version!()
+    );
+    if !miniserve_config.path_explicitly_chosen {
+        // If the path to serve has NOT been explicitly chosen and if this is NOT an interactive
+        // terminal, we should refuse to start for security reasons. This would be the case when
+        // running miniserve as a service but forgetting to set the path. This could be pretty
+        // dangerous if given with an undesired context path (for instance /root or /).
+        if !io::stdout().is_terminal() {
+            return Err(StartupError::NoExplicitPathAndNoTerminal);
+        }
+
+        warn!("miniserve has been invoked without an explicit path so it will serve the current directory after a short delay.");
+        warn!(
+            "Invoke with -h|--help to see options or invoke as `miniserve .` to hide this advice."
+        );
+        print!("Starting server in ");
+        io::stdout()
+            .flush()
+            .map_err(|e| StartupError::IoError("Failed to write data".to_string(), e))?;
+        for c in "3… 2… 1… \n".chars() {
+            print!("{c}");
+            io::stdout()
+                .flush()
+                .map_err(|e| StartupError::IoError("Failed to write data".to_string(), e))?;
+            thread::sleep(Duration::from_millis(500));
+        }
+    }
+
+    let display_urls = {
+        let (mut ifaces, wildcard): (Vec<_>, Vec<_>) = miniserve_config
+            .interfaces
+            .clone()
+            .into_iter()
+            .partition(|addr| !addr.is_unspecified());
+
+        // Replace wildcard addresses with local interface addresses
+        if !wildcard.is_empty() {
+            let all_ipv4 = wildcard.iter().any(|addr| addr.is_ipv4());
+            let all_ipv6 = wildcard.iter().any(|addr| addr.is_ipv6());
+            ifaces = if_addrs::get_if_addrs()
+                .unwrap_or_else(|e| {
+                    error!("Failed to get local interface addresses: {}", e);
+                    Default::default()
+                })
+                .into_iter()
+                .map(|iface| iface.ip())
+                .filter(|ip| (all_ipv4 && ip.is_ipv4()) || (all_ipv6 && ip.is_ipv6()))
+                .collect();
+            ifaces.sort();
+        }
+
+        ifaces
+            .into_iter()
+            .map(|addr| match addr {
+                IpAddr::V4(_) => format!("{}:{}", addr, miniserve_config.port),
+                IpAddr::V6(_) => format!("[{}]:{}", addr, miniserve_config.port),
+            })
+            .map(|addr| match miniserve_config.tls_rustls_config {
+                Some(_) => format!("https://{addr}"),
+                None => format!("http://{addr}"),
+            })
+            .map(|url| format!("{}{}", url, miniserve_config.route_prefix))
+            .collect::<Vec<_>>()
+    };
+
+    let socket_addresses = miniserve_config
+        .interfaces
+        .iter()
+        .map(|&interface| SocketAddr::new(interface, miniserve_config.port))
+        .collect::<Vec<_>>();
+
+    let display_sockets = socket_addresses
+        .iter()
+        .map(|sock| sock.to_string().green().bold().to_string())
+        .collect::<Vec<_>>();
+
+    let stylesheet = web::Data::new(
+        [
+            STYLESHEET,
+            inside_config.default_color_scheme.css(),
+            inside_config.default_color_scheme_dark.css_dark().as_str(),
+        ]
+        .join("\n"),
+    );
+
+    let srv = actix_web::HttpServer::new(move || {
+        App::new()
+            .wrap(configure_header(&inside_config.clone()))
+            .app_data(inside_config.clone())
+            .app_data(stylesheet.clone())
+            .wrap_fn(errors::error_page_middleware)
+            .wrap(middleware::Logger::default())
+            .wrap(middleware::Condition::new(
+                miniserve_config.compress_response,
+                middleware::Compress::default(),
+            ))
+            .route(&inside_config.favicon_route, web::get().to(favicon))
+            .route(&inside_config.css_route, web::get().to(css))
+            .service(
+                web::scope(&inside_config.route_prefix)
+                    .wrap(middleware::Condition::new(
+                        !inside_config.auth.is_empty(),
+                        actix_web::middleware::Compat::new(HttpAuthentication::basic(
+                            auth::handle_auth,
+                        )),
+                    ))
+                    .configure(|c| configure_app(c, &inside_config)),
+            )
+            .default_service(web::get().to(error_404))
+    });
+
+    let srv = socket_addresses.iter().try_fold(srv, |srv, addr| {
+        let listener = create_tcp_listener(*addr)
+            .map_err(|e| StartupError::IoError(format!("Failed to bind server to {addr}"), e))?;
+
+        #[cfg(feature = "tls")]
+        let srv = match &miniserve_config.tls_rustls_config {
+            Some(tls_config) => srv.listen_rustls(listener, tls_config.clone()),
+            None => srv.listen(listener),
+        };
+
+        #[cfg(not(feature = "tls"))]
+        let srv = srv.listen(listener);
+
+        srv.map_err(|e| StartupError::IoError(format!("Failed to bind server to {addr}"), e))
+    })?;
+
+    let srv = srv.shutdown_timeout(0).run();
+
+    println!("Bound to {}", display_sockets.join(", "));
+
+    println!("Serving path {}", path_string.yellow().bold());
+
+    println!(
+        "Available at (non-exhaustive list):\n    {}\n",
+        display_urls
+            .iter()
+            .map(|url| url.green().bold().to_string())
+            .collect::<Vec<_>>()
+            .join("\n    "),
+    );
+
+    // print QR code to terminal
+    if miniserve_config.show_qrcode && io::stdout().is_terminal() {
+        for url in display_urls
+            .iter()
+            .filter(|url| !url.contains("//127.0.0.1:") && !url.contains("//[::1]:"))
+        {
+            match QRBuilder::new(url.clone()).ecl(consts::QR_EC_LEVEL).build() {
+                Ok(qr) => {
+                    println!("QR code for {}:", url.green().bold());
+                    qr.print();
+                }
+                Err(e) => {
+                    error!("Failed to render QR to terminal: {:?}", e);
+                }
+            };
+        }
+    }
+
+    if io::stdout().is_terminal() {
+        println!("Quit by pressing CTRL-C");
+    }
+
+    srv.await
+        .map_err(|e| StartupError::IoError("".to_owned(), e))
+}
+
+/// Allows us to set low-level socket options
+///
+/// This mainly used to set `set_only_v6` socket option
+/// to get a consistent behavior across platforms.
+/// see: https://github.com/svenstaro/miniserve/pull/500
+fn create_tcp_listener(addr: SocketAddr) -> io::Result<TcpListener> {
+    use socket2::{Domain, Protocol, Socket, Type};
+    let socket = Socket::new(Domain::for_address(addr), Type::STREAM, Some(Protocol::TCP))?;
+    if addr.is_ipv6() {
+        socket.set_only_v6(true)?;
+    }
+    socket.set_reuse_address(true)?;
+    socket.bind(&addr.into())?;
+    socket.listen(1024 /* Default backlog */)?;
+    Ok(TcpListener::from(socket))
+}
+
+fn configure_header(conf: &MiniserveConfig) -> middleware::DefaultHeaders {
+    conf.header.iter().flatten().fold(
+        middleware::DefaultHeaders::new(),
+        |headers, (header_name, header_value)| headers.add((header_name, header_value)),
+    )
+}
+
+/// Configures the Actix application
+///
+/// This is where we configure the app to serve an index file, the file listing, or a single file.
+fn configure_app(app: &mut web::ServiceConfig, conf: &MiniserveConfig) {
+    let dir_service = || {
+        let mut files = actix_files::Files::new("", &conf.path);
+
+        // Use specific index file if one was provided.
+        if let Some(ref index_file) = conf.index {
+            files = files.index_file(index_file.to_string_lossy());
+            // Handle SPA option.
+            //
+            // Note: --spa requires --index in clap.
+            if conf.spa {
+                files = files.default_handler(
+                    NamedFile::open(conf.path.join(index_file))
+                        .expect("Can't open SPA index file."),
+                );
+            }
+        }
+
+        // Handle --pretty-urls options.
+        //
+        // We rewrite the request to append ".html" to the path and serve the file. If the
+        // path ends with a `/`, we remove it before appending ".html".
+        //
+        // This is done to allow for pretty URLs, e.g. "/about" instead of "/about.html".
+        if conf.pretty_urls {
+            files = files.default_handler(fn_service(|req: ServiceRequest| async {
+                let (req, _) = req.into_parts();
+                let conf = req
+                    .app_data::<MiniserveConfig>()
+                    .expect("Could not get miniserve config");
+                let mut path_base = req.path()[1..].to_string();
+                if path_base.ends_with('/') {
+                    path_base.pop();
+                }
+                if !path_base.ends_with("html") {
+                    path_base = format!("{}.html", path_base);
+                }
+                let file = NamedFile::open_async(conf.path.join(path_base)).await?;
+                let res = file.into_response(&req);
+                Ok(ServiceResponse::new(req, res))
+            }));
+        }
+
+        if conf.show_hidden {
+            files = files.use_hidden_files();
+        }
+
+        let base_path = conf.path.clone();
+        let no_symlinks = conf.no_symlinks;
+        files
+            .show_files_listing()
+            .files_listing_renderer(listing::directory_listing)
+            .prefer_utf8(true)
+            .redirect_to_slash_directory()
+            .path_filter(move |path, _| {
+                // deny symlinks if conf.no_symlinks
+                !(no_symlinks && base_path.join(path).is_symlink())
+            })
+    };
+
+    if conf.path.is_file() {
+        // Handle single files
+        app.service(web::resource(["", "/"]).route(web::to(listing::file_handler)));
+    } else {
+        if conf.file_upload {
+            // Allow file upload
+            app.service(web::resource("/upload").route(web::post().to(file_op::upload_file)));
+        }
+        // Handle directories
+        app.service(dir_service());
+    }
+}
+
+async fn error_404(req: HttpRequest) -> Result<HttpResponse, RuntimeError> {
+    Err(RuntimeError::RouteNotFoundError(req.path().to_string()))
+}
+
+async fn favicon() -> impl Responder {
+    let logo = include_str!("../data/logo.svg");
+    HttpResponse::Ok()
+        .insert_header(ContentType(mime::IMAGE_SVG))
+        .body(logo)
+}
+
+async fn css(stylesheet: web::Data<String>) -> impl Responder {
+    HttpResponse::Ok()
+        .insert_header(ContentType(mime::TEXT_CSS))
+        .body(stylesheet.to_string())
+}
+use actix_web::{dev::ServiceRequest, HttpMessage};
+use actix_web_httpauth::extractors::basic::BasicAuth;
+use sha2::{Digest, Sha256, Sha512};
+
+use crate::errors::RuntimeError;
+
+#[derive(Clone, Debug)]
+/// HTTP Basic authentication parameters
+pub struct BasicAuthParams {
+    pub username: String,
+    pub password: String,
+}
+
+impl From<BasicAuth> for BasicAuthParams {
+    fn from(auth: BasicAuth) -> Self {
+        Self {
+            username: auth.user_id().to_string(),
+            password: auth.password().unwrap_or_default().to_string(),
+        }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+/// `password` field of `RequiredAuth`
+pub enum RequiredAuthPassword {
+    Plain(String),
+    Sha256(Vec<u8>),
+    Sha512(Vec<u8>),
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+/// Authentication structure to match `BasicAuthParams` against
+pub struct RequiredAuth {
+    pub username: String,
+    pub password: RequiredAuthPassword,
+}
+
+/// Return `true` if `basic_auth` is matches any of `required_auth`
+pub fn match_auth(basic_auth: &BasicAuthParams, required_auth: &[RequiredAuth]) -> bool {
+    required_auth
+        .iter()
+        .any(|RequiredAuth { username, password }| {
+            basic_auth.username == *username && compare_password(&basic_auth.password, password)
+        })
+}
+
+/// Return `true` if `basic_auth_pwd` meets `required_auth_pwd`'s requirement
+pub fn compare_password(basic_auth_pwd: &str, required_auth_pwd: &RequiredAuthPassword) -> bool {
+    match &required_auth_pwd {
+        RequiredAuthPassword::Plain(required_password) => *basic_auth_pwd == *required_password,
+        RequiredAuthPassword::Sha256(password_hash) => {
+            compare_hash::<Sha256>(basic_auth_pwd, password_hash)
+        }
+        RequiredAuthPassword::Sha512(password_hash) => {
+            compare_hash::<Sha512>(basic_auth_pwd, password_hash)
+        }
+    }
+}
+
+/// Return `true` if hashing of `password` by `T` algorithm equals to `hash`
+pub fn compare_hash<T: Digest>(password: &str, hash: &[u8]) -> bool {
+    get_hash::<T>(password) == hash
+}
+
+/// Get hash of a `text`
+pub fn get_hash<T: Digest>(text: &str) -> Vec<u8> {
+    let mut hasher = T::new();
+    hasher.update(text);
+    hasher.finalize().to_vec()
+}
+
+pub struct CurrentUser {
+    pub name: String,
+}
+
+pub async fn handle_auth(
+    req: ServiceRequest,
+    cred: BasicAuth,
+) -> actix_web::Result<ServiceRequest, (actix_web::Error, ServiceRequest)> {
+    let required_auth = &req.app_data::<crate::MiniserveConfig>().unwrap().auth;
+
+    req.extensions_mut().insert(CurrentUser {
+        name: cred.user_id().to_string(),
+    });
+
+    if match_auth(&cred.into(), required_auth) {
+        Ok(req)
+    } else {
+        Err((RuntimeError::InvalidHttpCredentials.into(), req))
+    }
+}
+
+#[rustfmt::skip]
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use rstest::{rstest, fixture};
+    use pretty_assertions::assert_eq;
+
+    /// Return a hashing function corresponds to given name
+    fn get_hash_func(name: &str) -> impl FnOnce(&str) -> Vec<u8> {
+        match name {
+            "sha256" => get_hash::<Sha256>,
+            "sha512" => get_hash::<Sha512>,
+            _ => panic!("Invalid hash method"),
+        }
+    }
+
+    #[rstest(
+        password, hash_method, hash,
+        case("abc", "sha256", "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"),
+        case("abc", "sha512", "ddaf35a193617abacc417349ae20413112e6fa4e89a97ea20a9eeee64b55d39a2192992a274fc1a836ba3c23a3feebbd454d4423643ce80e2a9ac94fa54ca49f"),
+    )]
+    fn test_get_hash(password: &str, hash_method: &str, hash: &str) {
+        let hash_func = get_hash_func(hash_method);
+        let expected = hex::decode(hash).expect("Provided hash is not a valid hex code");
+        let received = hash_func(password);
+        assert_eq!(received, expected);
+    }
+
+    /// Helper function that creates a `RequiredAuth` structure and encrypt `password` if necessary
+    fn create_required_auth(username: &str, password: &str, encrypt: &str) -> RequiredAuth {
+        use RequiredAuthPassword::*;
+
+        let password = match encrypt {
+            "plain" => Plain(password.to_owned()),
+            "sha256" => Sha256(get_hash::<sha2::Sha256>(password)),
+            "sha512" => Sha512(get_hash::<sha2::Sha512>(password)),
+            _ => panic!("Unknown encryption type"),
+        };
+
+        RequiredAuth {
+            username: username.to_owned(),
+            password,
+        }
+    }
+
+    #[rstest(
+        should_pass, param_username, param_password, required_username, required_password, encrypt,
+        case(true, "obi", "hello there", "obi", "hello there", "plain"),
+        case(false, "obi", "hello there", "obi", "hi!", "plain"),
+        case(true, "obi", "hello there", "obi", "hello there", "sha256"),
+        case(false, "obi", "hello there", "obi", "hi!", "sha256"),
+        case(true, "obi", "hello there", "obi", "hello there", "sha512"),
+        case(false, "obi", "hello there", "obi", "hi!", "sha512")
+    )]
+    fn test_single_auth(
+        should_pass: bool,
+        param_username: &str,
+        param_password: &str,
+        required_username: &str,
+        required_password: &str,
+        encrypt: &str,
+    ) {
+        assert_eq!(
+            match_auth(
+                &BasicAuthParams {
+                    username: param_username.to_owned(),
+                    password: param_password.to_owned(),
+                },
+                &[create_required_auth(required_username, required_password, encrypt)],
+            ),
+            should_pass,
+        )
+    }
+
+    /// Helper function that creates a sample of multiple accounts
+    #[fixture]
+    fn account_sample() -> Vec<RequiredAuth> {
+        [
+            ("usr0", "pwd0", "plain"),
+            ("usr1", "pwd1", "plain"),
+            ("usr2", "pwd2", "sha256"),
+            ("usr3", "pwd3", "sha256"),
+            ("usr4", "pwd4", "sha512"),
+            ("usr5", "pwd5", "sha512"),
+        ]
+            .iter()
+            .map(|(username, password, encrypt)| create_required_auth(username, password, encrypt))
+            .collect()
+    }
+
+    #[rstest(
+        username, password,
+        case("usr0", "pwd0"),
+        case("usr1", "pwd1"),
+        case("usr2", "pwd2"),
+        case("usr3", "pwd3"),
+        case("usr4", "pwd4"),
+        case("usr5", "pwd5"),
+    )]
+    fn test_multiple_auth_pass(
+        account_sample: Vec<RequiredAuth>,
+        username: &str,
+        password: &str,
+    ) {
+        assert!(match_auth(
+            &BasicAuthParams {
+                username: username.to_owned(),
+                password: password.to_owned(),
+            },
+            &account_sample,
+        ));
+    }
+
+    #[rstest]
+    fn test_multiple_auth_wrong_username(account_sample: Vec<RequiredAuth>) {
+        assert_eq!(match_auth(
+            &BasicAuthParams {
+                username: "unregistered user".to_owned(),
+                password: "pwd0".to_owned(),
+            },
+            &account_sample,
+        ), false);
+    }
+
+    #[rstest(
+        username, password,
+        case("usr0", "pwd5"),
+        case("usr1", "pwd4"),
+        case("usr2", "pwd3"),
+        case("usr3", "pwd2"),
+        case("usr4", "pwd1"),
+        case("usr5", "pwd0"),
+    )]
+    fn test_multiple_auth_wrong_password(
+        account_sample: Vec<RequiredAuth>,
+        username: &str,
+        password: &str,
+    ) {
+        assert_eq!(match_auth(
+            &BasicAuthParams {
+                username: username.to_owned(),
+                password: password.to_owned(),
+            },
+            &account_sample,
+        ), false);
+    }
+}
+use actix_web::{
+    body::{BoxBody, MessageBody},
+    dev::{ResponseHead, Service, ServiceRequest, ServiceResponse},
+    http::{header, StatusCode},
+    HttpRequest, HttpResponse, ResponseError,
+};
+use futures::prelude::*;
+use std::str::FromStr;
+use thiserror::Error;
+
+use crate::{renderer::render_error, MiniserveConfig};
+
+#[derive(Debug, Error)]
+pub enum StartupError {
+    /// Any kind of IO errors
+    #[error("{0}\ncaused by: {1}")]
+    IoError(String, std::io::Error),
+
+    /// In case miniserve was invoked without an interactive terminal and without an explicit path
+    #[error("Refusing to start as no explicit serve path was set and no interactive terminal was attached
+Please set an explicit serve path like: `miniserve /my/path`")]
+    NoExplicitPathAndNoTerminal,
+
+    /// In case miniserve was invoked with --no-symlinks but the serve path is a symlink
+    #[error("The -P|--no-symlinks option was provided but the serve path '{0}' is a symlink")]
+    NoSymlinksOptionWithSymlinkServePath(String),
+}
+
+#[derive(Debug, Error)]
+pub enum RuntimeError {
+    /// Any kind of IO errors
+    #[error("{0}\ncaused by: {1}")]
+    IoError(String, std::io::Error),
+
+    /// Might occur during file upload, when processing the multipart request fails
+    #[error("Failed to process multipart request\ncaused by: {0}")]
+    MultipartError(String),
+
+    /// Might occur during file upload
+    #[error("File already exists, and the overwrite_files option has not been set")]
+    DuplicateFileError,
+
+    /// Upload not allowed
+    #[error("Upload not allowed to this directory")]
+    UploadForbiddenError,
+
+    /// Any error related to an invalid path (failed to retrieve entry name, unexpected entry type, etc)
+    #[error("Invalid path\ncaused by: {0}")]
+    InvalidPathError(String),
+
+    /// Might occur if the user has insufficient permissions to create an entry in a given directory
+    #[error("Insufficient permissions to create file in {0}")]
+    InsufficientPermissionsError(String),
+
+    /// Any error related to parsing
+    #[error("Failed to parse {0}\ncaused by: {1}")]
+    ParseError(String, String),
+
+    /// Might occur when the creation of an archive fails
+    #[error("An error occurred while creating the {0}\ncaused by: {1}")]
+    ArchiveCreationError(String, Box<RuntimeError>),
+
+    /// More specific archive creation failure reason
+    #[error("{0}")]
+    ArchiveCreationDetailError(String),
+
+    /// Might occur when the HTTP credentials are not correct
+    #[error("Invalid credentials for HTTP authentication")]
+    InvalidHttpCredentials,
+
+    /// Might occur when an HTTP request is invalid
+    #[error("Invalid HTTP request\ncaused by: {0}")]
+    InvalidHttpRequestError(String),
+
+    /// Might occur when trying to access a page that does not exist
+    #[error("Route {0} could not be found")]
+    RouteNotFoundError(String),
+}
+
+impl ResponseError for RuntimeError {
+    fn status_code(&self) -> StatusCode {
+        use RuntimeError as E;
+        use StatusCode as S;
+        match self {
+            E::IoError(_, _) => S::INTERNAL_SERVER_ERROR,
+            E::MultipartError(_) => S::BAD_REQUEST,
+            E::DuplicateFileError => S::CONFLICT,
+            E::UploadForbiddenError => S::FORBIDDEN,
+            E::InvalidPathError(_) => S::BAD_REQUEST,
+            E::InsufficientPermissionsError(_) => S::FORBIDDEN,
+            E::ParseError(_, _) => S::BAD_REQUEST,
+            E::ArchiveCreationError(_, err) => err.status_code(),
+            E::ArchiveCreationDetailError(_) => S::INTERNAL_SERVER_ERROR,
+            E::InvalidHttpCredentials => S::UNAUTHORIZED,
+            E::InvalidHttpRequestError(_) => S::BAD_REQUEST,
+            E::RouteNotFoundError(_) => S::NOT_FOUND,
+        }
+    }
+
+    fn error_response(&self) -> HttpResponse {
+        log_error_chain(self.to_string());
+
+        let mut resp = HttpResponse::build(self.status_code());
+        if let Self::InvalidHttpCredentials = self {
+            resp.append_header((
+                header::WWW_AUTHENTICATE,
+                header::HeaderValue::from_static("Basic realm=\"miniserve\""),
+            ));
+        }
+
+        resp.content_type(mime::TEXT_PLAIN_UTF_8)
+            .body(self.to_string())
+    }
+}
+
+/// Middleware to convert plain-text error responses to user-friendly web pages
+pub fn error_page_middleware<S, B>(
+    req: ServiceRequest,
+    srv: &S,
+) -> impl Future<Output = actix_web::Result<ServiceResponse>> + 'static
+where
+    S: Service<ServiceRequest, Response = ServiceResponse<B>, Error = actix_web::Error>,
+    B: MessageBody + 'static,
+    S::Future: 'static,
+{
+    let fut = srv.call(req);
+
+    async {
+        let res = fut.await?.map_into_boxed_body();
+
+        if (res.status().is_client_error() || res.status().is_server_error())
+            && res
+                .headers()
+                .get(header::CONTENT_TYPE)
+                .map(AsRef::as_ref)
+                .and_then(|s| std::str::from_utf8(s).ok())
+                .and_then(|s| mime::Mime::from_str(s).ok())
+                .as_ref()
+                .map(mime::Mime::essence_str)
+                == Some(mime::TEXT_PLAIN.as_ref())
+        {
+            let req = res.request().clone();
+            Ok(res.map_body(|head, body| map_error_page(&req, head, body)))
+        } else {
+            Ok(res)
+        }
+    }
+}
+
+fn map_error_page(req: &HttpRequest, head: &mut ResponseHead, body: BoxBody) -> BoxBody {
+    let error_msg = match body.try_into_bytes() {
+        Ok(bytes) => bytes,
+        Err(body) => return body,
+    };
+
+    let error_msg = match std::str::from_utf8(&error_msg) {
+        Ok(msg) => msg,
+        _ => return BoxBody::new(error_msg),
+    };
+
+    let conf = req.app_data::<MiniserveConfig>().unwrap();
+    let return_address = req
+        .headers()
+        .get(header::REFERER)
+        .and_then(|h| h.to_str().ok())
+        .unwrap_or("/");
+
+    head.headers.insert(
+        header::CONTENT_TYPE,
+        mime::TEXT_HTML_UTF_8.essence_str().try_into().unwrap(),
+    );
+
+    BoxBody::new(render_error(error_msg, head.status, conf, return_address).into_string())
+}
+
+pub fn log_error_chain(description: String) {
+    for cause in description.lines() {
+        log::error!("{}", cause);
+    }
+}
+//! Define an adapter to implement `std::io::Write` on `Sender<Bytes>`.
+use std::io::{self, Error, ErrorKind, Write};
+
+use actix_web::web::{Bytes, BytesMut};
+use futures::channel::mpsc::Sender;
+use futures::executor::block_on;
+use futures::sink::SinkExt;
+
+/// Adapter to implement the `std::io::Write` trait on a `Sender<Bytes>` from a futures channel.
+///
+/// It uses an intermediate buffer to transfer packets.
+pub struct Pipe {
+    dest: Sender<io::Result<Bytes>>,
+    bytes: BytesMut,
+}
+
+impl Pipe {
+    /// Wrap the given sender in a `Pipe`.
+    pub fn new(destination: Sender<io::Result<Bytes>>) -> Self {
+        Pipe {
+            dest: destination,
+            bytes: BytesMut::new(),
+        }
+    }
+}
+
+impl Drop for Pipe {
+    fn drop(&mut self) {
+        let _ = block_on(self.dest.close());
+    }
+}
+
+impl Write for Pipe {
+    fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
+        // We are given a slice of bytes we do not own, so we must start by copying it.
+        self.bytes.extend_from_slice(buf);
+
+        // Then, take the buffer and send it in the channel.
+        block_on(self.dest.send(Ok(self.bytes.split().into())))
+            .map_err(|e| Error::new(ErrorKind::UnexpectedEof, e))?;
+
+        // Return how much we sent - all of it.
+        Ok(buf.len())
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        block_on(self.dest.flush()).map_err(|e| Error::new(ErrorKind::UnexpectedEof, e))
+    }
+}
+use std::{
+    io,
+    path::{Component, Path, PathBuf},
+};
+
+/// Guarantee that the path is relative and cannot traverse back to parent directories
+/// and optionally prevent traversing hidden directories.
+///
+/// See the unit tests tests::test_sanitize_path* for examples
+pub fn sanitize_path(path: impl AsRef<Path>, traverse_hidden: bool) -> Option<PathBuf> {
+    let mut buf = PathBuf::new();
+
+    for comp in path.as_ref().components() {
+        match comp {
+            Component::Normal(name) => buf.push(name),
+            Component::ParentDir => {
+                buf.pop();
+            }
+            _ => (),
+        }
+    }
+
+    // Double-check that all components are Normal and check for hidden dirs
+    for comp in buf.components() {
+        match comp {
+            Component::Normal(_) if traverse_hidden => (),
+            Component::Normal(name) if !name.to_str()?.starts_with('.') => (),
+            _ => return None,
+        }
+    }
+
+    Some(buf)
+}
+
+/// Checks if any segment of the path is a symlink.
+///
+/// This function fails if [`std::fs::symlink_metadata`] fails, which usually
+/// means user has no permission to access the path.
+pub fn contains_symlink(path: impl AsRef<Path>) -> io::Result<bool> {
+    let contains_symlink = path
+        .as_ref()
+        .ancestors()
+        // On Windows, `\\?\` won't exist even though it's the root, but there's no need to check it
+        // So we filter it out
+        .filter(|p| p.exists())
+        .map(|p| p.symlink_metadata())
+        .collect::<Result<Vec<_>, _>>()?
+        .into_iter()
+        .any(|p| p.file_type().is_symlink());
+
+    Ok(contains_symlink)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use pretty_assertions::assert_eq;
+    use rstest::rstest;
+
+    #[rstest]
+    #[case("/foo", "foo")]
+    #[case("////foo", "foo")]
+    #[case("C:/foo", if cfg!(windows) { "foo" } else { "C:/foo" })]
+    #[case("../foo", "foo")]
+    #[case("../foo/../bar/abc", "bar/abc")]
+    fn test_sanitize_path(#[case] input: &str, #[case] output: &str) {
+        assert_eq!(
+            sanitize_path(Path::new(input), true).unwrap(),
+            Path::new(output)
+        );
+        assert_eq!(
+            sanitize_path(Path::new(input), false).unwrap(),
+            Path::new(output)
+        );
+    }
+
+    #[rstest]
+    #[case(".foo")]
+    #[case("/.foo")]
+    #[case("foo/.bar/foo")]
+    fn test_sanitize_path_no_hidden_files(#[case] input: &str) {
+        assert_eq!(sanitize_path(Path::new(input), false), None);
+    }
+}
+/usr/local/bin/miniserve-oracle
+cargo 1.77.2 (e52e36006 2024-03-26)
+SRB_AUTH_FILE=/opt/srb/auth/auth-file.txt
+CARGO_HOME=/usr/local/cargo
+SRB_TLS_DIR=/opt/srb/tls
+CARGO_TERM_COLOR=never
+PATH=/root/.local/bin:/usr/local/cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin

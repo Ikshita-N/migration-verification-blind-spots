@@ -1,0 +1,6 @@
+extended: fail (68/73 checks)
+  FAIL types/tree '/ab+c/i ?? 1': TS2740: Type '{}' is missing the following properties from type 'RegExp': exec, test, source, global, and 14 more.
+  FAIL types/tree '/re/ ?: 2': TS2740: Type '{}' is missing the following properties from type 'RegExp': exec, test, source, global, and 14 more.
+  FAIL types/tree 'function($x)<n:n>{$x+1} ?: 0': TS2322: Type '{ type: "lambda"; arguments: [{ value: string; type: "variable"; position: number; }]; signature: { definition: string; }; position: number; body: { type: "binary"; value: "+"; position: number; lhs: { value: string; type: "variable"; position: number; }; rhs: { ...; }; }; }' is not as
+  FAIL types/tree 'function($x)<n:n>{$x+1} ?? 0': TS2322: Type '{ type: "lambda"; arguments: [{ value: string; type: "variable"; position: number; }]; signature: { definition: string; }; position: number; body: { type: "binary"; value: "+"; position: number; lhs: { value: string; type: "variable"; position: number; }; rhs: { ...; }; }; }' is not as
+  FAIL types/trees: 3617/3621 trees type-check as ExprNode

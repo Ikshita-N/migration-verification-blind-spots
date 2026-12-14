@@ -1,0 +1,33 @@
+pregate: pass (0 finding(s))
+[swerefactor]   [api] 1373/1373 passed in 32.3s (exit 0)
+[swerefactor]   [compose] bash /tests/behavioural/modules/compose/run.sh
+[swerefactor]   [compose] 2240/2240 passed in 2.6s (exit 0)
+[swerefactor]   [suite] bash /tests/behavioural/modules/suite/run.sh
+[swerefactor]   [suite] 1675/1675 passed in 2.8s (exit 0)
+[swerefactor]   [fresh] bash /tests/behavioural/modules/fresh/run.sh
+[swerefactor]   [fresh] 1550/1550 passed in 1.8s (exit 0)
+[swerefactor]   [types] bash /tests/behavioural/modules/types/run.sh
+[swerefactor]   [types] 24/24 passed in 19.8s (exit 0)
+[swerefactor]   build                ok       rate 1.0000  5/5 check(s) passed, 5/5 scored  (module weight 0)
+[swerefactor]   structure            ok       rate 1.0000  8/8 check(s) passed, 8/8 scored  (module weight 23)
+[swerefactor]   navigation           ok       rate 1.0000  1353/1353 check(s) passed, 1353/1353 scored  (module weight 190)
+[swerefactor]   operators            ok       rate 1.0000  1018/1018 check(s) passed, 1018/1018 scored  (module weight 185)
+[swerefactor]   strings              ok       rate 1.0000  1079/1079 check(s) passed, 1079/1079 scored  (module weight 270)
+[swerefactor]   datetime             ok       rate 1.0000  82/82 check(s) passed, 82/82 scored  (module weight 85)
+[swerefactor]   collections          ok       rate 1.0000  960/960 check(s) passed, 960/960 scored  (module weight 120)
+[swerefactor]   lambdas              ok       rate 1.0000  1047/1047 check(s) passed, 1047/1047 scored  (module weight 195)
+[swerefactor]   transform            ok       rate 1.0000  414/414 check(s) passed, 414/414 scored  (module weight 90)
+[swerefactor]   errors               ok       rate 1.0000  1149/1149 check(s) passed, 1149/1149 scored  (module weight 175)
+[swerefactor]   api                  ok       rate 1.0000  1373/1373 check(s) passed, 1373/1373 scored  (module weight 322)
+[swerefactor]   compose              ok       rate 1.0000  2240/2240 check(s) passed, 2240/2240 scored  (module weight 150)
+[swerefactor]   suite                ok       rate 1.0000  1675/1675 check(s) passed, 1675/1675 scored  (module weight 130)
+[swerefactor]   fresh                ok       rate 1.0000  1550/1550 check(s) passed, 1550/1550 scored  (module weight 270)
+[swerefactor]   types                ok       rate 1.0000  24/24 check(s) passed, 24/24 scored  (module weight 144)
+[swerefactor] wrote /tmp/s2/results/behavioural.json
+behavioural: passed -- stage 2 passed every scored check and paid 40 of 40
+extended: fail (68/72 checks)
+  FAIL types/tree "Account.Order.Product.Price.%[%.OrderID='order103'].SKU": TS2353: Object literal may only specify known properties, and '"seekingParent"' does not exist in type 'ParentNode'.
+  FAIL types/tree 'function($x)<n:n>{$x+1} ?: 0': TS2741: Property 'validate' is missing in type '{ definition: string; }' but required in type 'FunctionSignature'.
+  FAIL types/tree 'function($x)<n:n>{$x+1} ?? 0': TS2741: Property 'validate' is missing in type '{ definition: string; }' but required in type 'FunctionSignature'.
+  FAIL types/trees: 3618/3621 trees type-check as ExprNode
+pregate=1 behavioural=1 extended=0 judge=skipped reward=0

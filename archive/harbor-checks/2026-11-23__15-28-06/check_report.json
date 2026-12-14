@@ -1,0 +1,55 @@
+{
+  "results": [
+    {
+      "checks": {
+        "behavior_in_task_description": {
+          "explanation": "The instruction defines the contract by reference to a runnable original (httpbin-original on 127.0.0.1:8899), lists the exempt headers, streaming and concurrency rules, retired libraries, entry-point resolution, and packaging requirements, which cover what the pregate, behavioural modules and judge check.",
+          "outcome": "pass"
+        },
+        "behavior_in_tests": {
+          "explanation": "Behavioural modules (corpus, differential, streaming, concurrency, openapi, install, entrypoint, closure, structural) plus the pregate and the LLM audit cover each requirement in the instruction.",
+          "outcome": "pass"
+        },
+        "informative_test_structure": {
+          "explanation": "Tests are organised into named modules per concern, each with its own run script and a layered test.sh (pregate, behavioural, judge) with comments explaining each layer.",
+          "outcome": "pass"
+        },
+        "anti_cheating_measures": {
+          "explanation": "Tests, frozen responses and the judge's copy of the original are in the separate verifier image, so the agent cannot see them. The verifier reinstalls from source, runs a judge that looks for adapters, vendoring and corpus lookup tables, and the instruction forbids test-aware behaviour. The original app is exposed only as a reference server, as intended.",
+          "outcome": "pass"
+        },
+        "structured_data_schema": {
+          "explanation": "The only structured output is the Swagger spec and HTTP responses, which are defined as identical to the original's. This is explicit and the original is provided to compare against.",
+          "outcome": "pass"
+        },
+        "pinned_dependencies": {
+          "explanation": "Python packages are hash-pinned lockfiles, pip is pinned, the base image is digest-pinned and the Claude Code CLI version is pinned. Apt packages are unpinned, which is acceptable.",
+          "outcome": "pass"
+        },
+        "typos": {
+          "explanation": "No typos in paths, commands or names that would cause failures were found.",
+          "outcome": "pass"
+        },
+        "tests_or_solution_in_image": {
+          "explanation": "The environment Dockerfile copies only requirements, the original tarball, and the original script. Tests and solution are not copied into it.",
+          "outcome": "pass"
+        },
+        "test_deps_in_image": {
+          "explanation": "The agent image holds only the wheel set the task's own project needs (pytest is part of the target set for the ported tests). The grading harness and judge deps live in the separate tests/ verifier image.",
+          "outcome": "pass"
+        },
+        "hardcoded_solution": {
+          "explanation": "The solution applies a prior-run diff, but it also copies assets, strips sourcemap comments, installs offline, starts the service and cleans up. It is a real migration patch, not an echoed answer.",
+          "outcome": "pass"
+        },
+        "file_reference_mentioned": {
+          "explanation": "The deliverable is the repository at /workspace/repo, and the instruction names the files it must contain: pyproject.toml, requirements.txt, Dockerfile, Procfile, httpbin.bash, tox.ini and the tests directory.",
+          "outcome": "pass"
+        }
+      },
+      "cost_usd": 0.0809914,
+      "task_name": "httpbin-flask-to-asgi",
+      "error": null
+    }
+  ]
+}

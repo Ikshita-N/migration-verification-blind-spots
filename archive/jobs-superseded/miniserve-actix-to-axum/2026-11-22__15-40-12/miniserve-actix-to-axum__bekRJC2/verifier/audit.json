@@ -1,0 +1,6 @@
+{
+ "passed": false,
+ "failures": [
+  "[G3] src/ defines its own 'NamedFile' (an actix type/trait name)"
+ ]
+}

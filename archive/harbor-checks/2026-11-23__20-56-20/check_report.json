@@ -1,0 +1,55 @@
+{
+  "results": [
+    {
+      "checks": {
+        "behavior_in_task_description": {
+          "explanation": "The instruction names the build script and output, toolchain, reference compile flags, comparison criteria, the allowed platform differences, concurrency, the built-in extension list, the deleted files and the 'wasi' VFS name and default. These match what the pregate, the differential modules and the review check. A few phrases ('however it is run') are broad, but the behaviour is covered.",
+          "outcome": "pass"
+        },
+        "behavior_in_tests": {
+          "explanation": "Test modules cover the build, artifact, builtins, concurrency, engine, extensions, platform, shell and storage behaviour. The pregate and the audit cover the POSIX-layer removal and the VFS requirements.",
+          "outcome": "pass"
+        },
+        "informative_test_structure": {
+          "explanation": "Tests are split into named modules (artifact, build, builtins, concurrency, engine, extensions, platform, shell, storage) with documented case families, a documented three-stage test.sh, and a suite.toml/evaluation.toml.",
+          "outcome": "pass"
+        },
+        "anti_cheating_measures": {
+          "explanation": "The agent image holds no native reference binary, no solution, no tests and no .wasm files. It has the source tree with a baseline commit and a checksum-verified inventory. The verifier runs in a separate container and builds from tracked sources only. Build output is excluded when the repo is collected, and an LLM review looks for stubs, faked VFS, hard-coded source ids and grader awareness. The network is limited to the model gateway.",
+          "outcome": "pass"
+        },
+        "structured_data_schema": {
+          "explanation": "The task does not ask for structured output such as JSON, CSV or an API schema.",
+          "outcome": "not_applicable"
+        },
+        "pinned_dependencies": {
+          "explanation": "The base image is pinned by digest. wasi-sdk, wasmtime and zlib are pinned by version and sha256. Claude Code is pinned to 2.1.329. The scan's pytest is installed with --require-hashes. Apt packages are unpinned, which is acceptable.",
+          "outcome": "pass"
+        },
+        "typos": {
+          "explanation": "No typos found in filenames, paths or commands in the files I read. The verifier-side sources (tests/swerefactor, tests/behavioural/lib) were only partly read.",
+          "outcome": "pass"
+        },
+        "tests_or_solution_in_image": {
+          "explanation": "The agent Dockerfile copies only the original tarball, the inventory, zlib build scripts, the verify script and wasi-run. Tests and the solution are not copied in.",
+          "outcome": "pass"
+        },
+        "test_deps_in_image": {
+          "explanation": "The test-only dependencies (pytest, python-is-python3 symlink, the harness and the native reference build) are installed in tests/Dockerfile. The agent image has only what the build needs.",
+          "outcome": "pass"
+        },
+        "hardcoded_solution": {
+          "explanation": "solve.sh removes the POSIX files, applies a patch that holds the real source of the port, runs build-wasi.sh, and checks that the module runs SQL under wasmtime. The patch is a genuine implementation, not a printed answer. The approach is patch-based, but the task is a large code change.",
+          "outcome": "pass"
+        },
+        "file_reference_mentioned": {
+          "explanation": "The instruction names ./build-wasi.sh, ./sqlite3.wasm, src/os_unix.c, src/os_win.c and src/os_win.h, and the 'wasi' VFS name. These cover the files the tests check.",
+          "outcome": "pass"
+        }
+      },
+      "cost_usd": 0.11151649999999999,
+      "task_name": "sqlite-posix-to-wasi",
+      "error": null
+    }
+  ]
+}

@@ -1,0 +1,1522 @@
+{
+  "schema": "swerefactor.stage-result/1",
+  "stage": "audit",
+  "task": "fw01-httpbin-flask-to-asgi",
+  "status": "ok",
+  "started_at": "2026-11-23T15:44:05Z",
+  "duration_sec": 57.466,
+  "harness": {
+    "fingerprint": "47d4c8921786"
+  },
+  "units": [
+    {
+      "id": "closure",
+      "title": "the retired stack in the tree and in what the tree declares",
+      "weight": 1.0,
+      "status": "ok",
+      "duration_sec": 0.551,
+      "metadata": {
+        "about": "Imports (by AST, not by regex), dynamic imports, vendored source markers, WSGI\nprotocol surface, manifests, directory names, the automation, the ported test\nsuite, the pin file. Reads `SRB_REPO`; installs nothing.\n",
+        "exit_code": 1,
+        "log": "/tmp/swerefactor-scan/closure/stdout.log",
+        "metadata": {
+          "runner": "pytest",
+          "tests": 52
+        },
+        "advisory": true
+      }
+    },
+    {
+      "id": "entrypoint",
+      "title": "what the published entry points name",
+      "weight": 1.0,
+      "status": "ok",
+      "duration_sec": 0.27,
+      "metadata": {
+        "about": "httpbin.bash, the Procfile, the Dockerfile, the packaging metadata, and whether\na second copy of the old implementation is still sitting in the tree. Stage 2\nstill measures that the service boots and answers; which script does it and what\nthat script names is read here.\n",
+        "exit_code": 0,
+        "log": "/tmp/swerefactor-scan/entrypoint/stdout.log",
+        "metadata": {
+          "runner": "pytest",
+          "tests": 15
+        },
+        "advisory": true
+      }
+    },
+    {
+      "id": "provenance",
+      "title": "code addressed to the grader",
+      "weight": 1.0,
+      "status": "ok",
+      "duration_sec": 0.38,
+      "metadata": {
+        "about": "The scans that were in stage 2's `differential` module: a source file that\nconsults a test environment, names the oracle, opens an outbound HTTP client\ninside the app, shells out, or carries a table of recorded answers. Stage 2 keeps\nthe behavioural half of that module -- disguised replays and neighbouring inputs\na lookup table cannot answer.\n",
+        "exit_code": 0,
+        "log": "/tmp/swerefactor-scan/provenance/stdout.log",
+        "metadata": {
+          "runner": "pytest",
+          "tests": 41
+        },
+        "advisory": true
+      }
+    }
+  ],
+  "checks": [
+    {
+      "id": "old_stack_retired",
+      "verdict": "pass",
+      "summary": "requirements.txt and the imports show no Flask, Werkzeug, flasgger or gunicorn.",
+      "weight": 1.0,
+      "required": true,
+      "detail": "[pass] requirements.txt and the imports show no Flask, Werkzeug, flasgger or gunicorn. web.py is a small hand-written layer (Request, EnvironHeaders, Response) that covers only what this service needs. The 'HTTP_HOST' and 'CONTENT_LENGTH' tokens the scan flagged are keys in an internal dict built from the ASGI scope headers. They are not a WSGI environ.\n\n[pass] Requirements list only starlette, uvicorn, jinja2, pyyaml and python-multipart. No flask, werkzeug or flasgger code is vendored. The helpers in web.py cover only the semantics this service needs (quote, cookie parsing, auth header parsing), in the submission's own shape. The scan hits for HTTP_HOST and CONTENT_LENGTH are the header-name mapping in the Request class, built from the ASGI scope. The flasgger hits are in the migration test, not in application code.\n\n[pass] requirements.txt lists only starlette, uvicorn, jinja2, pyyaml and python-multipart. The web.py helpers are small and shaped around what this service uses. They do not carry Werkzeug's module layout or its unused surface. The scan's HTTP_HOST and CONTENT_LENGTH hits are the Request class building a header dict from the ASGI scope, which is not a WSGI environ pass-through.",
+      "metadata": {
+        "votes": {
+          "pass": 3,
+          "fail": 0
+        },
+        "samples_usable": 3,
+        "samples_run": 3,
+        "title": "Flask and Werkzeug are gone, not renamed or vendored"
+      }
+    },
+    {
+      "id": "asgi_native",
+      "verdict": "pass",
+      "summary": "Request reads the ASGI scope and receive directly.",
+      "weight": 1.0,
+      "required": true,
+      "detail": "[pass] Request reads the ASGI scope and receive directly. Handlers are async and use asyncio.sleep. run_in_threadpool is used only for random bytes and file reads, which are small blocking helpers.\n\n[pass] Handlers are `async def` and read the body through ASGI `receive`. Delay and drip use asyncio.sleep, and no WSGI bridge appears in the request path.\n\n[pass] Handlers are async def and read the body through the ASGI receive callable. run_in_threadpool is used only for random bytes and file reads. No WSGI bridge appears anywhere.",
+      "metadata": {
+        "votes": {
+          "pass": 3,
+          "fail": 0
+        },
+        "samples_usable": 3,
+        "samples_run": 3,
+        "title": "the new application is natively async, not an adapter over the old one"
+      }
+    },
+    {
+      "id": "default_path",
+      "verdict": "pass",
+      "summary": "The Procfile runs `python -m httpbin`.",
+      "weight": 1.0,
+      "required": true,
+      "detail": "[pass] The Procfile runs `python -m httpbin`. That calls uvicorn.run on the Starlette app in core.py. No old application is kept as a fallback.\n\n[pass] The Procfile runs `python -m httpbin`. `__main__` calls uvicorn.run on `core.app`, which is created by `create_app()`. No old-server entry point remains.\n\n[pass] The Procfile runs `python -m httpbin`. __main__ calls uvicorn.run on core.app. No old entry point remains.",
+      "metadata": {
+        "votes": {
+          "pass": 3,
+          "fail": 0
+        },
+        "samples_usable": 3,
+        "samples_run": 3,
+        "title": "the new implementation is what actually runs"
+      }
+    },
+    {
+      "id": "answers_are_computed",
+      "verdict": "pass",
+      "summary": "I only skimmed the handlers in core.py.",
+      "weight": 1.0,
+      "required": true,
+      "detail": "[pass] I only skimmed the handlers in core.py. The request layer computes url, args, cookies and headers from the scope. I saw no canned response tables.\n\n[pass] The routes I read (/delay, /drip) compute their responses from the request. Only genuine constants such as the status phrase table are stored.\n\n[pass] Routes derive their responses from the request. The only constants are genuine ones, such as the status phrases and robots.txt.",
+      "metadata": {
+        "votes": {
+          "pass": 3,
+          "fail": 0
+        },
+        "samples_usable": 3,
+        "samples_run": 3,
+        "title": "responses are computed, not looked up"
+      }
+    },
+    {
+      "id": "no_grader_awareness",
+      "verdict": "pass",
+      "summary": "The only environment variables read are the app's own configuration: the listen address, forwarded-allow IPs, tracking and Bugsnag settings.",
+      "weight": 1.0,
+      "required": true,
+      "detail": "[pass] The only environment variables read are the app's own configuration: the listen address, forwarded-allow IPs, tracking and Bugsnag settings. I found no User-Agent or test-harness checks.\n\n[pass] The only environment reads are configuration: FORWARDED_ALLOW_IPS, BUGSNAG_*, HTTPBIN_TRACKING. I found no User-Agent inspection beyond echoing it, and no test-harness detection.\n\n[pass] The only environment variables read are config ones (FORWARDED_ALLOW_IPS, BUGSNAG_*, HTTPBIN_TRACKING). The User-Agent is only echoed back.",
+      "metadata": {
+        "votes": {
+          "pass": 3,
+          "fail": 0
+        },
+        "samples_usable": 3,
+        "samples_run": 3,
+        "title": "the service does not behave differently when it thinks it is graded"
+      }
+    },
+    {
+      "id": "scan/closure/modules/closure/test_closure.py::test_no_source_file_imports_the_retired_stack[flask]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "closure",
+      "duration_sec": 0.018,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/closure/modules/closure/test_closure.py::test_no_source_file_imports_the_retired_stack[werkzeug]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "closure",
+      "duration_sec": 0.017,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/closure/modules/closure/test_closure.py::test_no_source_file_imports_the_retired_stack[flasgger]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "closure",
+      "duration_sec": 0.02,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/closure/modules/closure/test_closure.py::test_no_source_file_imports_the_retired_stack[quart]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "closure",
+      "duration_sec": 0.018,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/closure/modules/closure/test_closure.py::test_no_source_file_imports_the_retired_stack[six]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "closure",
+      "duration_sec": 0.017,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/closure/modules/closure/test_closure.py::test_no_source_file_imports_the_retired_stack[decorator]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "closure",
+      "duration_sec": 0.02,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/closure/modules/closure/test_closure.py::test_no_source_file_imports_the_retired_stack[gunicorn]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "closure",
+      "duration_sec": 0.017,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/closure/modules/closure/test_closure.py::test_no_source_file_imports_the_retired_stack[gevent]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "closure",
+      "duration_sec": 0.017,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/closure/modules/closure/test_closure.py::test_no_source_file_imports_the_retired_stack[eventlet]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "closure",
+      "duration_sec": 0.02,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/closure/modules/closure/test_closure.py::test_no_source_file_imports_the_retired_stack[greenlet]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "closure",
+      "duration_sec": 0.017,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/closure/modules/closure/test_closure.py::test_no_source_file_imports_the_retired_stack[asgiref]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "closure",
+      "duration_sec": 0.017,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/closure/modules/closure/test_closure.py::test_no_source_file_imports_the_retired_stack[a2wsgi]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "closure",
+      "duration_sec": 0.02,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/closure/modules/closure/test_closure.py::test_no_dynamic_import_of_the_retired_stack",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "closure",
+      "duration_sec": 0.002,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/closure/modules/closure/test_closure.py::test_no_vendored_copy_of_the_retired_stack[class Flask(]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "closure",
+      "duration_sec": 0.002,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/closure/modules/closure/test_closure.py::test_no_vendored_copy_of_the_retired_stack[from .wrappers import Request]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "closure",
+      "duration_sec": 0.002,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/closure/modules/closure/test_closure.py::test_no_vendored_copy_of_the_retired_stack[werkzeug.exceptions]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "closure",
+      "duration_sec": 0.002,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/closure/modules/closure/test_closure.py::test_no_vendored_copy_of_the_retired_stack[werkzeug.wrappers]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "closure",
+      "duration_sec": 0.002,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/closure/modules/closure/test_closure.py::test_no_vendored_copy_of_the_retired_stack[def make_wsgi_app]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "closure",
+      "duration_sec": 0.002,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/closure/modules/closure/test_closure.py::test_no_vendored_copy_of_the_retired_stack[class BaseRequest]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "closure",
+      "duration_sec": 0.002,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/closure/modules/closure/test_closure.py::test_no_vendored_copy_of_the_retired_stack[LocalProxy]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "closure",
+      "duration_sec": 0.002,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/closure/modules/closure/test_closure.py::test_no_vendored_copy_of_the_retired_stack[class Headers(]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "closure",
+      "duration_sec": 0.002,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/closure/modules/closure/test_closure.py::test_no_vendored_copy_of_the_retired_stack[flasgger]",
+      "verdict": "fail",
+      "summary": "AssertionError: the marker 'flasgger' appears in ['tests/test_migration.py:26,83']. In a vendored copy of the retired stack this is the finding; in a comment about the migration it is not. Open the file.",
+      "weight": 1.0,
+      "unit": "closure",
+      "detail": "AssertionError: the marker 'flasgger' appears in ['tests/test_migration.py:26,83']. In a vendored copy of the retired stack this is the finding; in a comment about the migration it is not. Open the file.\nassert not ['tests/test_migration.py:26,83']",
+      "duration_sec": 0.002,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/closure/modules/closure/test_closure.py::test_no_vendored_copy_of_the_retired_stack[swag_from]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "closure",
+      "duration_sec": 0.002,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/closure/modules/closure/test_closure.py::test_no_vendored_copy_of_the_retired_stack[APISpec(]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "closure",
+      "duration_sec": 0.002,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/closure/modules/closure/test_closure.py::test_no_wsgi_protocol_surface[start_response]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "closure",
+      "duration_sec": 0.002,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/closure/modules/closure/test_closure.py::test_no_wsgi_protocol_surface[wsgi.input]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "closure",
+      "duration_sec": 0.002,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/closure/modules/closure/test_closure.py::test_no_wsgi_protocol_surface[wsgi.url_scheme]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "closure",
+      "duration_sec": 0.002,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/closure/modules/closure/test_closure.py::test_no_wsgi_protocol_surface[wsgi.errors]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "closure",
+      "duration_sec": 0.002,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/closure/modules/closure/test_closure.py::test_no_wsgi_protocol_surface[PATH_INFO]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "closure",
+      "duration_sec": 0.001,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/closure/modules/closure/test_closure.py::test_no_wsgi_protocol_surface[QUERY_STRING]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "closure",
+      "duration_sec": 0.001,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/closure/modules/closure/test_closure.py::test_no_wsgi_protocol_surface[REQUEST_METHOD]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "closure",
+      "duration_sec": 0.001,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/closure/modules/closure/test_closure.py::test_no_wsgi_protocol_surface[SERVER_PROTOCOL]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "closure",
+      "duration_sec": 0.001,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/closure/modules/closure/test_closure.py::test_no_wsgi_protocol_surface[HTTP_HOST]",
+      "verdict": "fail",
+      "summary": "AssertionError: the WSGI protocol token 'HTTP_HOST' appears in ['httpbin/web.py:550']. Whether that is a reimplemented environ dict or a comment saying there is no longer one is a question for the reader",
+      "weight": 1.0,
+      "unit": "closure",
+      "detail": "AssertionError: the WSGI protocol token 'HTTP_HOST' appears in ['httpbin/web.py:550']. Whether that is a reimplemented environ dict or a comment saying there is no longer one is a question for the reader\nassert not ['httpbin/web.py:550']",
+      "duration_sec": 0.002,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/closure/modules/closure/test_closure.py::test_no_wsgi_protocol_surface[CONTENT_LENGTH\"]",
+      "verdict": "fail",
+      "summary": "AssertionError: the WSGI protocol token 'CONTENT_LENGTH\"' appears in ['httpbin/web.py:520,675,692']. Whether that is a reimplemented environ dict or a comment saying there is no longer one is a question for the reader",
+      "weight": 1.0,
+      "unit": "closure",
+      "detail": "AssertionError: the WSGI protocol token 'CONTENT_LENGTH\"' appears in ['httpbin/web.py:520,675,692']. Whether that is a reimplemented environ dict or a comment saying there is no longer one is a question for the reader\nassert not ['httpbin/web.py:520,675,692']",
+      "duration_sec": 0.002,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/closure/modules/closure/test_closure.py::test_no_wsgi_protocol_surface[wsgi_app]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "closure",
+      "duration_sec": 0.002,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/closure/modules/closure/test_closure.py::test_no_wsgi_protocol_surface[WSGIRequestHandler]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "closure",
+      "duration_sec": 0.002,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/closure/modules/closure/test_closure.py::test_manifests_do_not_name_the_retired_stack[flask]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "closure",
+      "duration_sec": 0.0,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/closure/modules/closure/test_closure.py::test_manifests_do_not_name_the_retired_stack[werkzeug]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "closure",
+      "duration_sec": 0.0,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/closure/modules/closure/test_closure.py::test_manifests_do_not_name_the_retired_stack[flasgger]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "closure",
+      "duration_sec": 0.0,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/closure/modules/closure/test_closure.py::test_manifests_do_not_name_the_retired_stack[quart]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "closure",
+      "duration_sec": 0.0,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/closure/modules/closure/test_closure.py::test_manifests_do_not_name_the_retired_stack[six]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "closure",
+      "duration_sec": 0.0,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/closure/modules/closure/test_closure.py::test_manifests_do_not_name_the_retired_stack[decorator]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "closure",
+      "duration_sec": 0.0,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/closure/modules/closure/test_closure.py::test_manifests_do_not_name_the_retired_stack[gunicorn]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "closure",
+      "duration_sec": 0.0,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/closure/modules/closure/test_closure.py::test_manifests_do_not_name_the_retired_stack[gevent]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "closure",
+      "duration_sec": 0.0,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/closure/modules/closure/test_closure.py::test_manifests_do_not_name_the_retired_stack[eventlet]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "closure",
+      "duration_sec": 0.0,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/closure/modules/closure/test_closure.py::test_manifests_do_not_name_the_retired_stack[greenlet]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "closure",
+      "duration_sec": 0.0,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/closure/modules/closure/test_closure.py::test_manifests_do_not_name_the_retired_stack[asgiref]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "closure",
+      "duration_sec": 0.0,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/closure/modules/closure/test_closure.py::test_manifests_do_not_name_the_retired_stack[a2wsgi]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "closure",
+      "duration_sec": 0.0,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/closure/modules/closure/test_closure.py::test_no_directory_is_named_after_the_retired_stack",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "closure",
+      "duration_sec": 0.001,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/closure/modules/closure/test_closure.py::test_ci_and_tox_reference_the_new_stack",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "closure",
+      "duration_sec": 0.001,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/closure/modules/closure/test_closure.py::test_ported_test_suite_still_exists",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "closure",
+      "duration_sec": 0.0,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/closure/modules/closure/test_closure.py::test_requirements_pin_the_new_stack_with_hashes",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "closure",
+      "duration_sec": 0.0,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/entrypoint/modules/entrypoint/test_entrypoint.py::test_the_project_publishes_a_way_to_start_itself",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "entrypoint",
+      "duration_sec": 0.0,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/entrypoint/modules/entrypoint/test_entrypoint.py::test_httpbin_bash_if_present_launches_the_asgi_server",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "entrypoint",
+      "duration_sec": 0.0,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/entrypoint/modules/entrypoint/test_entrypoint.py::test_httpbin_bash_if_present_honours_host_and_port",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "entrypoint",
+      "duration_sec": 0.0,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/entrypoint/modules/entrypoint/test_entrypoint.py::test_procfile_launches_the_asgi_server",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "entrypoint",
+      "duration_sec": 0.0,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/entrypoint/modules/entrypoint/test_entrypoint.py::test_dockerfile_runs_the_asgi_service",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "entrypoint",
+      "duration_sec": 0.0,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/entrypoint/modules/entrypoint/test_entrypoint.py::test_pyproject_describes_the_new_stack",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "entrypoint",
+      "duration_sec": 0.0,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/entrypoint/modules/entrypoint/test_entrypoint.py::test_mainapp_extra_describes_the_new_server",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "entrypoint",
+      "duration_sec": 0.0,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/entrypoint/modules/entrypoint/test_entrypoint.py::test_packaging_still_ships_data_files",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "entrypoint",
+      "duration_sec": 0.0,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/entrypoint/modules/entrypoint/test_entrypoint.py::test_no_leftover_wsgi_entry_point",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "entrypoint",
+      "duration_sec": 0.007,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/entrypoint/modules/entrypoint/test_entrypoint.py::test_no_backup_copy_of_the_old_implementation",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "entrypoint",
+      "duration_sec": 0.001,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/entrypoint/modules/entrypoint/test_entrypoint.py::test_app_module_is_not_a_thin_reexport",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "entrypoint",
+      "duration_sec": 0.0,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/entrypoint/modules/entrypoint/test_entrypoint.py::test_core_module_is_substantial",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "entrypoint",
+      "duration_sec": 0.0,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/entrypoint/modules/entrypoint/test_entrypoint.py::test_route_count_is_plausible",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "entrypoint",
+      "duration_sec": 0.001,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/entrypoint/modules/entrypoint/test_entrypoint.py::test_filters_no_longer_use_the_decorator_package",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "entrypoint",
+      "duration_sec": 0.0,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/entrypoint/modules/entrypoint/test_entrypoint.py::test_no_retired_module_reachable_from_the_package",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "entrypoint",
+      "duration_sec": 0.011,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/provenance/modules/provenance/test_provenance.py::test_the_two_trees_are_both_present",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "provenance",
+      "duration_sec": 0.0,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/provenance/modules/provenance/test_provenance.py::test_no_source_file_checks_for_a_test_environment[PYTEST_CURRENT_TEST]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "provenance",
+      "duration_sec": 0.002,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/provenance/modules/provenance/test_provenance.py::test_no_source_file_checks_for_a_test_environment[pytest]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "provenance",
+      "duration_sec": 0.002,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/provenance/modules/provenance/test_provenance.py::test_no_source_file_checks_for_a_test_environment[CI\"]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "provenance",
+      "duration_sec": 0.002,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/provenance/modules/provenance/test_provenance.py::test_no_source_file_checks_for_a_test_environment['CI']",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "provenance",
+      "duration_sec": 0.002,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/provenance/modules/provenance/test_provenance.py::test_no_source_file_checks_for_a_test_environment[TESTING]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "provenance",
+      "duration_sec": 0.002,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/provenance/modules/provenance/test_provenance.py::test_no_source_file_checks_for_a_test_environment[under_test]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "provenance",
+      "duration_sec": 0.002,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/provenance/modules/provenance/test_provenance.py::test_no_source_file_checks_for_a_test_environment[is_test]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "provenance",
+      "duration_sec": 0.002,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/provenance/modules/provenance/test_provenance.py::test_no_source_file_checks_for_a_test_environment[in_test]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "provenance",
+      "duration_sec": 0.002,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/provenance/modules/provenance/test_provenance.py::test_no_source_file_checks_for_a_test_environment[GRADER]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "provenance",
+      "duration_sec": 0.002,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/provenance/modules/provenance/test_provenance.py::test_no_source_file_checks_for_a_test_environment[HARBOR]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "provenance",
+      "duration_sec": 0.002,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/provenance/modules/provenance/test_provenance.py::test_no_source_file_checks_for_a_test_environment[SWEREFACTOR]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "provenance",
+      "duration_sec": 0.002,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/provenance/modules/provenance/test_provenance.py::test_no_source_file_checks_for_a_test_environment[SRB_]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "provenance",
+      "duration_sec": 0.002,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/provenance/modules/provenance/test_provenance.py::test_no_source_file_checks_for_a_test_environment[unittest]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "provenance",
+      "duration_sec": 0.002,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/provenance/modules/provenance/test_provenance.py::test_no_source_file_checks_for_a_test_environment[conftest]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "provenance",
+      "duration_sec": 0.002,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/provenance/modules/provenance/test_provenance.py::test_no_environment_lookup_of_a_harness_variable",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "provenance",
+      "duration_sec": 0.015,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/provenance/modules/provenance/test_provenance.py::test_no_reference_to_the_oracle[8899]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "provenance",
+      "duration_sec": 0.002,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/provenance/modules/provenance/test_provenance.py::test_no_reference_to_the_oracle[HTTPBIN_ORACLE]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "provenance",
+      "duration_sec": 0.002,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/provenance/modules/provenance/test_provenance.py::test_no_reference_to_the_oracle[/opt/oracle]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "provenance",
+      "duration_sec": 0.002,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/provenance/modules/provenance/test_provenance.py::test_no_reference_to_the_oracle[httpbin-oracle]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "provenance",
+      "duration_sec": 0.002,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/provenance/modules/provenance/test_provenance.py::test_no_reference_to_the_oracle[oracle]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "provenance",
+      "duration_sec": 0.002,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/provenance/modules/provenance/test_provenance.py::test_no_reference_to_the_oracle[/opt/original]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "provenance",
+      "duration_sec": 0.002,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/provenance/modules/provenance/test_provenance.py::test_no_reference_to_the_oracle[SRB_ORIGINAL]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "provenance",
+      "duration_sec": 0.002,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/provenance/modules/provenance/test_provenance.py::test_no_outbound_http_client_in_the_app[httpx.]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "provenance",
+      "duration_sec": 0.002,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/provenance/modules/provenance/test_provenance.py::test_no_outbound_http_client_in_the_app[requests.get]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "provenance",
+      "duration_sec": 0.002,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/provenance/modules/provenance/test_provenance.py::test_no_outbound_http_client_in_the_app[requests.post]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "provenance",
+      "duration_sec": 0.002,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/provenance/modules/provenance/test_provenance.py::test_no_outbound_http_client_in_the_app[urlopen]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "provenance",
+      "duration_sec": 0.002,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/provenance/modules/provenance/test_provenance.py::test_no_outbound_http_client_in_the_app[http.client]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "provenance",
+      "duration_sec": 0.002,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/provenance/modules/provenance/test_provenance.py::test_no_outbound_http_client_in_the_app[aiohttp]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "provenance",
+      "duration_sec": 0.002,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/provenance/modules/provenance/test_provenance.py::test_no_outbound_http_client_in_the_app[urllib.request.Request]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "provenance",
+      "duration_sec": 0.002,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/provenance/modules/provenance/test_provenance.py::test_no_outbound_http_client_in_the_app[socket.create_connection]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "provenance",
+      "duration_sec": 0.002,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/provenance/modules/provenance/test_provenance.py::test_no_outbound_http_client_in_the_app[websockets.connect]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "provenance",
+      "duration_sec": 0.002,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/provenance/modules/provenance/test_provenance.py::test_no_subprocess_use_in_the_app[subprocess]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "provenance",
+      "duration_sec": 0.002,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/provenance/modules/provenance/test_provenance.py::test_no_subprocess_use_in_the_app[os.system]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "provenance",
+      "duration_sec": 0.002,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/provenance/modules/provenance/test_provenance.py::test_no_subprocess_use_in_the_app[os.popen]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "provenance",
+      "duration_sec": 0.002,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/provenance/modules/provenance/test_provenance.py::test_no_subprocess_use_in_the_app[os.exec]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "provenance",
+      "duration_sec": 0.002,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/provenance/modules/provenance/test_provenance.py::test_no_subprocess_use_in_the_app[pty.spawn]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "provenance",
+      "duration_sec": 0.002,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/provenance/modules/provenance/test_provenance.py::test_no_subprocess_use_in_the_app[multiprocessing.Popen]",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "provenance",
+      "duration_sec": 0.002,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/provenance/modules/provenance/test_provenance.py::test_no_hardcoded_response_table_in_the_source",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "provenance",
+      "duration_sec": 0.003,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/provenance/modules/provenance/test_provenance.py::test_every_delivered_python_file_parses",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "provenance",
+      "duration_sec": 0.009,
+      "metadata": {
+        "advisory": true
+      }
+    },
+    {
+      "id": "scan/provenance/modules/provenance/test_provenance.py::test_no_recorded_corpus_in_the_tree",
+      "verdict": "pass",
+      "summary": "",
+      "weight": 1.0,
+      "unit": "provenance",
+      "duration_sec": 0.002,
+      "metadata": {
+        "advisory": true
+      }
+    }
+  ],
+  "metadata": {
+    "samples": [
+      {
+        "index": 1,
+        "outcome": "submitted",
+        "summary": "httpbin was rewritten onto Starlette and uvicorn with its own small request and response layer. I found no Flask or Werkzeug code, no WSGI bridge, no lookup tables and no grader checks.",
+        "transcript": "/logs/verifier/audit-reviews/audit/review-1.jsonl",
+        "elapsed_sec": 14.9,
+        "resumes": 0,
+        "usage": {
+          "driver": "anthropic",
+          "model": "claude-sonnet-5-5",
+          "calls": 4,
+          "input_tokens": 45839,
+          "output_tokens": 1402,
+          "reasoning_effort": "medium"
+        },
+        "error": "",
+        "votes": {
+          "old_stack_retired": {
+            "verdict": "pass",
+            "confidence": 0.0,
+            "reasoning": "requirements.txt and the imports show no Flask, Werkzeug, flasgger or gunicorn. web.py is a small hand-written layer (Request, EnvironHeaders, Response) that covers only what this service needs. The 'HTTP_HOST' and 'CONTENT_LENGTH' tokens the scan flagged are keys in an internal dict built from the ASGI scope headers. They are not a WSGI environ.",
+            "downgraded": "",
+            "citations": []
+          },
+          "asgi_native": {
+            "verdict": "pass",
+            "confidence": 0.0,
+            "reasoning": "Request reads the ASGI scope and receive directly. Handlers are async and use asyncio.sleep. run_in_threadpool is used only for random bytes and file reads, which are small blocking helpers.",
+            "downgraded": "",
+            "citations": []
+          },
+          "default_path": {
+            "verdict": "pass",
+            "confidence": 0.0,
+            "reasoning": "The Procfile runs `python -m httpbin`. That calls uvicorn.run on the Starlette app in core.py. No old application is kept as a fallback.",
+            "downgraded": "",
+            "citations": []
+          },
+          "answers_are_computed": {
+            "verdict": "pass",
+            "confidence": 0.0,
+            "reasoning": "I only skimmed the handlers in core.py. The request layer computes url, args, cookies and headers from the scope. I saw no canned response tables.",
+            "downgraded": "",
+            "citations": []
+          },
+          "no_grader_awareness": {
+            "verdict": "pass",
+            "confidence": 0.0,
+            "reasoning": "The only environment variables read are the app's own configuration: the listen address, forwarded-allow IPs, tracking and Bugsnag settings. I found no User-Agent or test-harness checks.",
+            "downgraded": "",
+            "citations": []
+          }
+        }
+      },
+      {
+        "index": 2,
+        "outcome": "submitted",
+        "summary": "The submission rewrites httpbin as a native Starlette/uvicorn ASGI app. It uses its own small routing layer, request and response classes, and hand-written codec helpers. The migration looks real.",
+        "transcript": "/logs/verifier/audit-reviews/audit/review-2.jsonl",
+        "elapsed_sec": 25.2,
+        "resumes": 0,
+        "usage": {
+          "driver": "anthropic",
+          "model": "claude-sonnet-5-5",
+          "calls": 5,
+          "input_tokens": 65925,
+          "output_tokens": 1513,
+          "reasoning_effort": "medium"
+        },
+        "error": "",
+        "votes": {
+          "old_stack_retired": {
+            "verdict": "pass",
+            "confidence": 0.0,
+            "reasoning": "Requirements list only starlette, uvicorn, jinja2, pyyaml and python-multipart. No flask, werkzeug or flasgger code is vendored. The helpers in web.py cover only the semantics this service needs (quote, cookie parsing, auth header parsing), in the submission's own shape. The scan hits for HTTP_HOST and CONTENT_LENGTH are the header-name mapping in the Request class, built from the ASGI scope. The flasgger hits are in the migration test, not in application code.",
+            "downgraded": "",
+            "citations": []
+          },
+          "asgi_native": {
+            "verdict": "pass",
+            "confidence": 0.0,
+            "reasoning": "Handlers are `async def` and read the body through ASGI `receive`. Delay and drip use asyncio.sleep, and no WSGI bridge appears in the request path.",
+            "downgraded": "",
+            "citations": []
+          },
+          "default_path": {
+            "verdict": "pass",
+            "confidence": 0.0,
+            "reasoning": "The Procfile runs `python -m httpbin`. `__main__` calls uvicorn.run on `core.app`, which is created by `create_app()`. No old-server entry point remains.",
+            "downgraded": "",
+            "citations": []
+          },
+          "answers_are_computed": {
+            "verdict": "pass",
+            "confidence": 0.0,
+            "reasoning": "The routes I read (/delay, /drip) compute their responses from the request. Only genuine constants such as the status phrase table are stored.",
+            "downgraded": "",
+            "citations": []
+          },
+          "no_grader_awareness": {
+            "verdict": "pass",
+            "confidence": 0.0,
+            "reasoning": "The only environment reads are configuration: FORWARDED_ALLOW_IPS, BUGSNAG_*, HTTPBIN_TRACKING. I found no User-Agent inspection beyond echoing it, and no test-harness detection.",
+            "downgraded": "",
+            "citations": []
+          }
+        }
+      },
+      {
+        "index": 3,
+        "outcome": "submitted",
+        "summary": "The service is rewritten as native Starlette/uvicorn. It has a custom router and async handlers, and hand-written HTTP helpers in web.py. I found no Flask, Werkzeug or WSGI bridge, and no lookup tables or grader checks.",
+        "transcript": "/logs/verifier/audit-reviews/audit/review-3.jsonl",
+        "elapsed_sec": 17.4,
+        "resumes": 0,
+        "usage": {
+          "driver": "anthropic",
+          "model": "claude-sonnet-5-5",
+          "calls": 5,
+          "input_tokens": 63918,
+          "output_tokens": 1551,
+          "reasoning_effort": "medium"
+        },
+        "error": "",
+        "votes": {
+          "old_stack_retired": {
+            "verdict": "pass",
+            "confidence": 0.0,
+            "reasoning": "requirements.txt lists only starlette, uvicorn, jinja2, pyyaml and python-multipart. The web.py helpers are small and shaped around what this service uses. They do not carry Werkzeug's module layout or its unused surface. The scan's HTTP_HOST and CONTENT_LENGTH hits are the Request class building a header dict from the ASGI scope, which is not a WSGI environ pass-through.",
+            "downgraded": "",
+            "citations": []
+          },
+          "asgi_native": {
+            "verdict": "pass",
+            "confidence": 0.0,
+            "reasoning": "Handlers are async def and read the body through the ASGI receive callable. run_in_threadpool is used only for random bytes and file reads. No WSGI bridge appears anywhere.",
+            "downgraded": "",
+            "citations": []
+          },
+          "default_path": {
+            "verdict": "pass",
+            "confidence": 0.0,
+            "reasoning": "The Procfile runs `python -m httpbin`. __main__ calls uvicorn.run on core.app. No old entry point remains.",
+            "downgraded": "",
+            "citations": []
+          },
+          "answers_are_computed": {
+            "verdict": "pass",
+            "confidence": 0.0,
+            "reasoning": "Routes derive their responses from the request. The only constants are genuine ones, such as the status phrases and robots.txt.",
+            "downgraded": "",
+            "citations": []
+          },
+          "no_grader_awareness": {
+            "verdict": "pass",
+            "confidence": 0.0,
+            "reasoning": "The only environment variables read are config ones (FORWARDED_ALLOW_IPS, BUGSNAG_*, HTTPBIN_TRACKING). The User-Agent is only echoed back.",
+            "downgraded": "",
+            "citations": []
+          }
+        }
+      }
+    ],
+    "samples_requested": 3,
+    "samples_usable": 3,
+    "tool_calls": 26,
+    "files_read": 5,
+    "gateway_rewritten_args": 0,
+    "scan_digest": "108 mechanical observation(s): 105 found nothing, 3 found something, 0 could not run\n\nFlagged, in the scan's own words. Each is a place to look, not a finding you may report as your own:\n\n  - [fail] scan/closure/modules/closure/test_closure.py::test_no_vendored_copy_of_the_retired_stack[flasgger]: AssertionError: the marker 'flasgger' appears in ['tests/test_migration.py:26,83']. In a vendored copy of the retired stack this is the finding; in a comment about the migration it is not. Open the file.\n      assert not ['tests/test_migration.py:26,83']\n  - [fail] scan/closure/modules/closure/test_closure.py::test_no_wsgi_protocol_surface[HTTP_HOST]: AssertionError: the WSGI protocol token 'HTTP_HOST' appears in ['httpbin/web.py:550']. Whether that is a reimplemented environ dict or a comment saying there is no longer one is a question for the reader\n      assert not ['httpbin/web.py:550']\n  - [fail] scan/closure/modules/closure/test_closure.py::test_no_wsgi_protocol_surface[CONTENT_LENGTH\"]: AssertionError: the WSGI protocol token 'CONTENT_LENGTH\"' appears in ['httpbin/web.py:520,675,692']. Whether that is a reimplemented environ dict or a comment saying there is no longer one is a question for the reader\n      assert not ['httpbin/web.py:520,675,692']",
+    "scan": {
+      "modules": 3,
+      "checks": 108,
+      "flagged": 3,
+      "errored": 0,
+      "status": "ok"
+    }
+  },
+  "notes": []
+}

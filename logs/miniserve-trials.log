@@ -1,0 +1,21 @@
+  5/5 Mean: 0.200 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1:16:04 0:00:00
+adhoc • claude-code • claude-sonnet-5-5
+┏━━━━━━━━┳━━━━━━━━━━━━┳━━━━━━━┳━━━━━━━━┳━━━━━━━━┳━━━━━━━━┓
+┃ Trials ┃ Exceptions ┃  Mean ┃ Pass@2 ┃ Pass@4 ┃ Pass@5 ┃
+┡━━━━━━━━╇━━━━━━━━━━━━╇━━━━━━━╇━━━━━━━━╇━━━━━━━━╇━━━━━━━━┩
+│      5 │          0 │ 0.200 │  0.400 │  0.800 │  1.000 │
+└────────┴────────────┴───────┴────────┴────────┴────────┘
+
+┏━━━━━━━━┳━━━━━━━┓
+┃ Reward ┃ Count ┃
+┡━━━━━━━━╇━━━━━━━┩
+│ 0.0    │     4 │
+│ 1.0    │     1 │
+└────────┴───────┘
+
+Job Info
+Total runtime: 2h 11m 5s
+Results written to jobs/2026-11-23__22-18-11/result.json
+Inspect results by running `harbor view jobs`
+Share results by running `harbor upload jobs/2026-11-23__22-18-11`
+

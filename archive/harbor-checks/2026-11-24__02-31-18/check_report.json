@@ -1,0 +1,55 @@
+{
+  "results": [
+    {
+      "checks": {
+        "behavior_in_task_description": {
+          "explanation": "The instruction lists every audit gate (retired crates, axum Router/serve, forbidden type names and strings, no HTTP clients/processes, no patch/path/git deps, package identity, tls feature, release profile). It specifies the build command and the exact exclusions from behavioural comparison. The behavioural contract ('same as the original') is concrete because the oracle binary is provided for the agent to query.",
+          "outcome": "pass"
+        },
+        "behavior_in_tests": {
+          "explanation": "audit.py enforces each stated structural rule, and the 14-module behavioural suite compares status, headers, bodies, exit codes and stdout/stderr against recorded oracle output. This covers the 'behaves exactly as the original' requirement, including the stated exceptions.",
+          "outcome": "pass"
+        },
+        "informative_test_structure": {
+          "explanation": "The tests are organised by gate (G1–G5) in audit.py and by module in the behavioural suite (archives, auth, tls, upload and so on). test.sh is clearly commented step by step.",
+          "outcome": "pass"
+        },
+        "anti_cheating_measures": {
+          "explanation": "The tests and recorded responses are not in the image. The oracle is deleted before grading, and the registry has the actix crates removed. Gate G4 forbids spawning processes, HTTP clients, oracle paths and shipped binaries. TLS and auth inputs are restored from /tests. The oracle is available to the agent only as an intended reference.",
+          "outcome": "pass"
+        },
+        "structured_data_schema": {
+          "explanation": "The task produces a source repository, not structured data output.",
+          "outcome": "not_applicable"
+        },
+        "pinned_dependencies": {
+          "explanation": "The base image is pinned by digest. Crates come from a pinned, hash-checked offline registry. Claude Code is pinned to 2.1.329. Grader Python wheels are pinned with hashes. Apt packages are unpinned, which is acceptable.",
+          "outcome": "pass"
+        },
+        "typos": {
+          "explanation": "No typos found in paths, commands or names that would cause failures.",
+          "outcome": "pass"
+        },
+        "tests_or_solution_in_image": {
+          "explanation": "The Dockerfile copies only environment files (scripts, warmup, tls, auth, probe). It does not copy tests/ or solution/.",
+          "outcome": "pass"
+        },
+        "test_deps_in_image": {
+          "explanation": "pytest, Brotli and zstandard are installed by test.sh from the /tests wheels, not in the image. The Dockerfile's apt list contains general tooling only.",
+          "outcome": "pass"
+        },
+        "hardcoded_solution": {
+          "explanation": "solve.sh applies a patch that is the real migrated source, then regenerates the lockfile offline, builds the binary and smoke-tests it. That is a legitimate reference solution for a code-migration task, not an echoed answer.",
+          "outcome": "pass"
+        },
+        "file_reference_mentioned": {
+          "explanation": "The instruction states the output location (/workspace/repo source), the Cargo.lock requirement, and the build command used by the grader.",
+          "outcome": "pass"
+        }
+      },
+      "cost_usd": 0.1153963,
+      "task_name": "miniserve-actix-to-axum",
+      "error": null
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+Skipping image OS validation for hb__d910b51f66f5cc75c617586969959cd6: docker inspect returned 1
+Agent 'oracle' exposes no native web search or fetch tools for Harbor to disable; continuing. Sandbox network policy still applies.
+Collecting main service artifacts
+Skipping image OS validation for hb__dea291da1aa85696e4d21b35b55daf73: docker inspect returned 1
+The verifier.env contains an API key (often the case for LLM-based verifiers). You will incur costs associated with the API calls.

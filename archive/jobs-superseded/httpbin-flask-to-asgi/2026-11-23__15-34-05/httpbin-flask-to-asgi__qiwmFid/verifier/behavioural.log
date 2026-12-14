@@ -1,0 +1,36 @@
+[swerefactor] behavioural: 11 module(s) for fw01-httpbin-flask-to-asgi
+[swerefactor] behavioural suite: 11 module(s), repo=/tmp/graded/workspace/repo
+[swerefactor]   [install] python3 run.py
+[swerefactor]   [install] 5/5 passed in 15.7s (exit 0)
+[swerefactor]   [corpus] bash /tests/behavioural/modules/corpus/run.sh
+[swerefactor]   [corpus] 1501/1501 passed in 13.2s (exit 0)
+[swerefactor]   [structural] bash /tests/behavioural/modules/structural/run.sh
+[swerefactor]   [structural] 42/42 passed in 12.3s (exit 0)
+[swerefactor]   [openapi] bash /tests/behavioural/modules/openapi/run.sh
+[swerefactor]   [openapi] 485/485 passed in 12.4s (exit 0)
+[swerefactor]   [streaming] bash /tests/behavioural/modules/streaming/run.sh
+[swerefactor]   [streaming] 26/26 passed in 21.9s (exit 0)
+[swerefactor]   [compression] bash /tests/behavioural/modules/compression/run.sh
+[swerefactor]   [compression] 18/18 passed in 0.8s (exit 0)
+[swerefactor]   [flows] bash /tests/behavioural/modules/flows/run.sh
+[swerefactor]   [flows] 65/65 passed in 1.7s (exit 0)
+[swerefactor]   [concurrency] bash /tests/behavioural/modules/concurrency/run.sh
+[swerefactor]   [concurrency] 460/460 passed in 31.5s (exit 0)
+[swerefactor]   [closure] bash /tests/behavioural/modules/closure/run.sh
+[swerefactor]   [closure] 1/1 passed in 0.3s (exit 0)
+[swerefactor]   [entrypoint] bash /tests/behavioural/modules/entrypoint/run.sh
+[swerefactor]   [entrypoint] 1/1 passed in 0.8s (exit 0)
+[swerefactor]   [differential] bash /tests/behavioural/modules/differential/run.sh
+[swerefactor]   [differential] 228/228 passed in 4.9s (exit 0)
+[swerefactor]   install              ok       rate 1.0000  5/5 check(s) passed, 5/5 scored  (module weight 0.06)
+[swerefactor]   corpus               ok       rate 1.0000  1501/1501 check(s) passed, 1501/1501 scored  (module weight 0.36)
+[swerefactor]   structural           ok       rate 1.0000  42/42 check(s) passed, 42/42 scored  (module weight 0.1)
+[swerefactor]   openapi              ok       rate 1.0000  485/485 check(s) passed, 485/485 scored  (module weight 0.06)
+[swerefactor]   streaming            ok       rate 1.0000  26/26 check(s) passed, 26/26 scored  (module weight 0.09)
+[swerefactor]   compression          ok       rate 1.0000  18/18 check(s) passed, 18/18 scored  (module weight 0.05)
+[swerefactor]   flows                ok       rate 1.0000  65/65 check(s) passed, 65/65 scored  (module weight 0.13)
+[swerefactor]   concurrency          ok       rate 1.0000  460/460 check(s) passed, 460/460 scored  (module weight 0.1)
+[swerefactor]   closure              ok       rate 1.0000  1/1 check(s) passed, 1/1 scored  (module weight 0.01)
+[swerefactor]   entrypoint           ok       rate 1.0000  1/1 check(s) passed, 1/1 scored  (module weight 0.02)
+[swerefactor]   differential         ok       rate 1.0000  228/228 check(s) passed, 228/228 scored  (module weight 0.02)
+[swerefactor] wrote /logs/verifier/behavioural.json

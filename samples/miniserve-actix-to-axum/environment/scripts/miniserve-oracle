@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Runs the original miniserve 0.27.1 (actix-web 4). Every argument is passed through.
+set -euo pipefail
+exec /opt/oracle/miniserve "$@"

@@ -1,0 +1,12 @@
+Makefile.am
+autogen.sh
+build-aux
+configure.ac
+libsodium-uninstalled.pc.in
+libsodium.pc.in
+m4
+src/Makefile.am
+src/libsodium/Makefile.am
+src/libsodium/include/Makefile.am
+test/Makefile.am
+test/default/Makefile.am

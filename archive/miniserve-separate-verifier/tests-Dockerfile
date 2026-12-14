@@ -1,0 +1,100 @@
+# =============================================================================
+# Verifier image for miniserve-actix-to-axum (Harbor separate verifier).
+#
+# The parts of environment/Dockerfile the graded build needs, built the same way
+# so the grader compiles against the same toolchain, the same delivery registry
+# (actix removed) and an identical warm release cache:
+#   * the pinned Rust 1.77.2 image and cargo's offline-registry config;
+#   * /opt/srb/registry, built from the same pinned lock files and manifests;
+#   * /opt/srb/warm-target, the target stack's release closure, built from the
+#     same synthetic crate at the same paths;
+#   * the behavioural suite's Python venv (/opt/srb-grader/venv).
+# There is no State A oracle here: the suite compares against recorded answers.
+# =============================================================================
+
+FROM rust@sha256:83101f6985c93e1e6501b3375de188ee3d2cbb89968bcc91611591f9f447bd42
+# = rust:1.77.2-bookworm
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    LANG=C.UTF-8 \
+    LC_ALL=C.UTF-8 \
+    TZ=UTC \
+    PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    CARGO_TERM_COLOR=never \
+    RUST_BACKTRACE=1
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        ca-certificates curl jq file procps binutils python3 python3-venv \
+        python3-dev git tzdata \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY behavioural/data/scripts/srb-registry-tool /usr/local/bin/srb-registry-tool
+RUN chmod +x /usr/local/bin/srb-registry-tool
+
+# --- Registry: the same build as the agent image --------------------------------
+COPY behavioural/data/warmup /tmp/srb-warmup
+RUN set -eu; \
+    mkdir -p /opt/srb; \
+    python3 /tmp/srb-warmup/build-registry.py \
+        --lock /tmp/srb-warmup/lock-baseline.lock \
+        --lock /tmp/srb-warmup/lock-target.lock \
+        --pin  /tmp/srb-warmup/registry-manifest-baseline.json \
+        --out  /opt/srb/registry-full; \
+    cp -a /opt/srb/registry-full /opt/srb/registry; \
+    srb-registry-tool retire --registry /opt/srb/registry \
+                             --retired  /tmp/srb-warmup/retired-crates.txt; \
+    srb-registry-tool verify --registry /opt/srb/registry \
+                             --manifest /tmp/srb-warmup/registry-manifest.json; \
+    rm -rf /opt/srb/registry-full
+
+RUN printf '%s\n' \
+    '[source.crates-io]' \
+    'replace-with = "srb-mirror"' \
+    '' \
+    '[source.srb-mirror]' \
+    'local-registry = "/opt/srb/registry"' \
+    '' \
+    '[net]' \
+    'offline = true' \
+    '' \
+    '[term]' \
+    'color = "never"' \
+    > "${CARGO_HOME}/config.toml"
+
+# --- Warm release cache: the same synthetic closure crate as the agent image ----
+COPY behavioural/data/original.tar.gz      /tmp/original.tar.gz
+COPY behavioural/data/manifest-target.toml /tmp/manifest-target.toml
+RUN set -eu; \
+    echo "90291a2e51704fd74f2096a13e4051e0a799db530b16e311d3ed150763302b87  /tmp/original.tar.gz" \
+        | sha256sum -c -; \
+    mkdir -p /tmp/baseline; tar xzf /tmp/original.tar.gz -C /tmp/baseline; \
+    srb-registry-tool closuretoml --deps     /tmp/manifest-target.toml \
+                                  --baseline /tmp/baseline/repo/Cargo.toml \
+                                  --retired  /tmp/srb-warmup/retired-crates.txt \
+                                  --out      /opt/closure/Cargo.toml; \
+    cd /opt/closure; \
+    CARGO_TARGET_DIR=/opt/srb/warm-target cargo build --offline --release \
+        > /tmp/closure-rel.log 2>&1 \
+        || { tail -40 /tmp/closure-rel.log >&2; exit 1; }; \
+    cd /; rm -rf /opt/closure /tmp/closure-rel.log /tmp/baseline /tmp/original.tar.gz \
+                 /tmp/manifest-target.toml /tmp/srb-warmup; \
+    rm -f /opt/srb/warm-target/release/srb-closure \
+          /opt/srb/warm-target/release/miniserve /opt/srb/warm-target/debug/miniserve; \
+    chmod -R a+rwX /opt/srb/warm-target; \
+    du -sh /opt/srb/warm-target
+
+# --- The behavioural suite's interpreter -----------------------------------------
+COPY grader-requirements.txt /opt/srb-grader/requirements.txt
+RUN python3 -m venv /opt/srb-grader/venv \
+ && /opt/srb-grader/venv/bin/pip install --no-cache-dir --upgrade "pip==24.3.1" \
+ && /opt/srb-grader/venv/bin/pip install --no-cache-dir --require-hashes \
+        -r /opt/srb-grader/requirements.txt \
+ && /opt/srb-grader/venv/bin/python -c "\
+import pytest, brotli, zstandard; \
+s = b'miniserve compresses with both of these' * 32; \
+assert brotli.decompress(brotli.compress(s)) == s; \
+assert zstandard.ZstdDecompressor().decompressobj().decompress(zstandard.ZstdCompressor().compress(s)) == s; \
+print('grader venv ok')"
+
+WORKDIR /workspace

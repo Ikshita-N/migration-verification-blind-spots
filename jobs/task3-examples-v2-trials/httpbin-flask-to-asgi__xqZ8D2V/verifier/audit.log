@@ -1,0 +1,11 @@
+[swerefactor] audit suite: 3 module(s), repo=/tmp/graded/workspace/repo
+[swerefactor]   [closure] bash /tests/audit/modules/closure/run.sh
+[swerefactor]   [closure] 50/52 passed in 0.5s (exit 1)
+[swerefactor]   [entrypoint] bash /tests/audit/modules/entrypoint/run.sh
+[swerefactor]   [entrypoint] 14/15 passed in 0.3s (exit 1)
+[swerefactor]   [provenance] bash /tests/audit/modules/provenance/run.sh
+[swerefactor]   [provenance] 41/41 passed in 0.3s (exit 0)
+[swerefactor] scan: 108 observation(s), 3 flagged
+[swerefactor] audit: 3 review(s) of fw01-httpbin-flask-to-asgi with claude-sonnet-5-5
+[swerefactor] audit: 5/5 required gate(s) passed
+[swerefactor] wrote /logs/verifier/audit.json

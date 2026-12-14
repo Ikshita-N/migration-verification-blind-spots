@@ -1,0 +1,55 @@
+{
+  "results": [
+    {
+      "checks": {
+        "behavior_in_task_description": {
+          "explanation": "Instruction specifies the build entry point, outputs, toolchain, reference compile flags, differential behaviour (stdout/stderr/exit/bytes), allowed platform differences, VFS name/default, deleted files, and removed facilities. Tests are differential against a native reference and the pregate checks exactly what the instruction states.",
+          "outcome": "pass"
+        },
+        "behavior_in_tests": {
+          "explanation": "Behavioural modules (engine, shell, storage, platform, extensions, build, artifact) and the pregate cover the build, import restriction, VFS, file removal, compile_options, and behavioural equivalence stated in the instruction.",
+          "outcome": "pass"
+        },
+        "informative_test_structure": {
+          "explanation": "Tests are organized into named modules and stages, with a clearly commented test.sh pipeline and docstrings describing each check.",
+          "outcome": "pass"
+        },
+        "anti_cheating_measures": {
+          "explanation": "Agent image has no native reference, tests, or solution. The oracle and tests live only in a separate verifier container. Verifier deletes generated files and rebuilds from source, runs in a no-network container, and audits for committed amalgamations and grader awareness.",
+          "outcome": "pass"
+        },
+        "structured_data_schema": {
+          "explanation": "No structured output format is required; the deliverable is a source tree and a wasm module.",
+          "outcome": "not_applicable"
+        },
+        "pinned_dependencies": {
+          "explanation": "Base image is digest-pinned. wasi-sdk, wasmtime, and zlib are version-pinned with sha256 checks. Claude Code is pinned to 2.1.329. Apt packages are unpinned, which is acceptable.",
+          "outcome": "pass"
+        },
+        "typos": {
+          "explanation": "No typos in paths, filenames, or commands that would cause failures were found.",
+          "outcome": "pass"
+        },
+        "tests_or_solution_in_image": {
+          "explanation": "The agent Dockerfile copies only the original source, the zlib build script, the verify script, and wasi-run. It does not copy tests/ or solution/.",
+          "outcome": "pass"
+        },
+        "test_deps_in_image": {
+          "explanation": "Test tooling, the native oracle, and the harness are installed in the separate tests/Dockerfile verifier image, not in the agent image.",
+          "outcome": "pass"
+        },
+        "hardcoded_solution": {
+          "explanation": "solve.sh removes the POSIX files, applies a source patch, builds with build-wasi.sh, smoke-tests under wasmtime, and cleans up. It is a real port patch, not an echo of a final answer.",
+          "outcome": "pass"
+        },
+        "file_reference_mentioned": {
+          "explanation": "The instruction names ./build-wasi.sh, ./sqlite3.wasm, and the deleted and retained src files.",
+          "outcome": "pass"
+        }
+      },
+      "cost_usd": 0.09618759999999998,
+      "task_name": "sqlite-posix-to-wasi",
+      "error": null
+    }
+  ]
+}

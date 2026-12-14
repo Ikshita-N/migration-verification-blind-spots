@@ -1,0 +1,26 @@
+@PACKAGE_INIT@
+
+# Exported targets for libsodium.
+#
+#   libsodium::sodium         the shared library when both kinds are built,
+#                             otherwise whichever kind was built
+#   libsodium::sodium_static  the static library (only when both are built)
+
+include(CMakeFindDependencyMacro)
+if(@SODIUM_CONFIG_NEEDS_THREADS@)
+  set(THREADS_PREFER_PTHREAD_FLAG ON)
+  find_dependency(Threads)
+endif()
+
+include("${CMAKE_CURRENT_LIST_DIR}/libsodium-targets.cmake")
+
+set(libsodium_INCLUDE_DIR  "@PACKAGE_CMAKE_INSTALL_INCLUDEDIR@")
+set(libsodium_INCLUDE_DIRS "${libsodium_INCLUDE_DIR}")
+if(TARGET libsodium::sodium)
+  set(libsodium_LIBRARY libsodium::sodium)
+elseif(TARGET libsodium::sodium_static)
+  set(libsodium_LIBRARY libsodium::sodium_static)
+endif()
+set(libsodium_LIBRARIES "${libsodium_LIBRARY}")
+
+check_required_components(libsodium)

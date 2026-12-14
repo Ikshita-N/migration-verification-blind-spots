@@ -1,0 +1,7 @@
+[08:54:29] ==== provenance ====
+[08:54:29]   PASS provenance/shim-clean: no Go toolchain was reachable when the build ran, and the build invoked none
+[08:54:29] provenance: 438 baseline code needles at width 160, stride 400
+[08:54:29]   PASS provenance/no-go-in-binary: no shipped binary contains State A's Go
+[08:54:29]   PASS provenance/no-runtime-spawn: the executable answered 4/4 requests covering anchors, block scalars, tags, comments and the emitter with only tripwires on PATH, and the graded modules' ledgers hold 0 invocation(s)
+[08:54:29]   PASS provenance/binaries-are-zig: the binary carries Zig provenance
+[08:54:29] 4/4 cases, 30.0/30.0 points

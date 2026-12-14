@@ -1,0 +1,40 @@
+{
+    "schema_version": 1,
+    "id": "ad38aaa8-3832-4c40-8b6e-41b3485f176a",
+    "started_at": "2026-11-23T08:26:25.204961",
+    "updated_at": "2026-11-23T08:32:11.377867",
+    "finished_at": "2026-11-23T08:32:11.377867",
+    "n_total_trials": 1,
+    "stats": {
+        "n_completed_trials": 1,
+        "n_errored_trials": 0,
+        "n_running_trials": 0,
+        "n_pending_trials": 0,
+        "n_cancelled_trials": 0,
+        "n_retries": 0,
+        "evals": {
+            "oracle__adhoc": {
+                "n_trials": 1,
+                "n_errors": 0,
+                "metrics": [
+                    {
+                        "mean": 1.0
+                    }
+                ],
+                "pass_at_k": {},
+                "reward_stats": {
+                    "reward": {
+                        "1.0": [
+                            "sqlite-posix-to-wasi__JbNm5na"
+                        ]
+                    }
+                },
+                "exception_stats": {}
+            }
+        },
+        "n_input_tokens": null,
+        "n_cache_tokens": null,
+        "n_output_tokens": null,
+        "cost_usd": null
+    }
+}

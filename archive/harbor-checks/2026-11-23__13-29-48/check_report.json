@@ -1,0 +1,55 @@
+{
+  "results": [
+    {
+      "checks": {
+        "behavior_in_task_description": {
+          "explanation": "Instruction states the Go probe is the byte-exact spec for all ops and any input, plus build, removal, line-count, license, and README requirements that the pregate/behavioural tests check.",
+          "outcome": "pass"
+        },
+        "behavior_in_tests": {
+          "explanation": "Pregate and behavioural modules cover build, Go removal, Zig-only, line count, probe equivalence across all listed ops, limits, errors, typed value/marshal.",
+          "outcome": "pass"
+        },
+        "informative_test_structure": {
+          "explanation": "Tests are organised as named modules (anchors-aliases, errors, tags, typed-values, etc.) with layered staged runner and documented comments.",
+          "outcome": "pass"
+        },
+        "anti_cheating_measures": {
+          "explanation": "Tests, frozen expectations and reference live only in the separate verifier image; the agent image has no tests/solution, the build is checked for external programs, and embedded responses are forbidden; unseen inputs are used.",
+          "outcome": "pass"
+        },
+        "structured_data_schema": {
+          "explanation": "Output format is defined normatively by the Go probe in the repo, which the instruction designates as the specification (byte-for-byte).",
+          "outcome": "pass"
+        },
+        "pinned_dependencies": {
+          "explanation": "Base image by digest, apt packages versioned, Zig/Go with SHA256, Debian snapshot, Claude Code version pinned.",
+          "outcome": "pass"
+        },
+        "typos": {
+          "explanation": "No typos affecting paths or commands found.",
+          "outcome": "pass"
+        },
+        "tests_or_solution_in_image": {
+          "explanation": "Environment Dockerfile copies only original.tar.gz; tests and solution are not included.",
+          "outcome": "pass"
+        },
+        "test_deps_in_image": {
+          "explanation": "Test tooling is in the separate tests/Dockerfile verifier image; the agent image has only the toolchains the agent needs.",
+          "outcome": "pass"
+        },
+        "hardcoded_solution": {
+          "explanation": "solve.sh removes Go, applies a real ~thousands-of-lines Zig port patch, builds and tests; it is an actual implementation rather than printing answers.",
+          "outcome": "pass"
+        },
+        "file_reference_mentioned": {
+          "explanation": "Instruction names build.zig, build.zig.zon, src/, zig-out/bin/yaml-probe, README.md, LICENSE, NOTICE and the files to remove.",
+          "outcome": "pass"
+        }
+      },
+      "cost_usd": 0.0815351,
+      "task_name": "goyaml-go-to-zig",
+      "error": null
+    }
+  ]
+}

@@ -1,0 +1,134 @@
+{
+    "schema_version": 1,
+    "id": "4aa33dc8-a3ff-46f0-84ea-aca3046dba85",
+    "task_name": "check-libsodium-autotools-to-cmake",
+    "trial_name": "check-libsodium-autotools-to-cma__JDrGTY2",
+    "trial_uri": "file:///Users/ikshita/migration-verification-blind-spots/jobs/2026-11-23__08-14-36/check-libsodium-autotools-to-cma__JDrGTY2",
+    "task_id": {
+        "path": "/var/folders/qf/9cmc9nfj7731wd18jyvzr1g00000gn/T/harbor-check-p575n3rq/check-libsodium-autotools-to-cmake"
+    },
+    "source": null,
+    "task_checksum": "bcc3f4ca7964e276575c4c5e99334cbed04c1308d8d208f68eeecb4de861fe1a",
+    "config": {
+        "schema_version": 1,
+        "task": {
+            "path": "/var/folders/qf/9cmc9nfj7731wd18jyvzr1g00000gn/T/harbor-check-p575n3rq/check-libsodium-autotools-to-cmake",
+            "git_url": null,
+            "git_commit_id": null,
+            "name": null,
+            "ref": null,
+            "overwrite": false,
+            "download_dir": null,
+            "source": null
+        },
+        "trial_name": "check-libsodium-autotools-to-cma__JDrGTY2",
+        "trials_dir": "jobs/2026-11-23__08-14-36",
+        "install_only": false,
+        "timeout_multiplier": 1.0,
+        "agent_timeout_multiplier": null,
+        "verifier_timeout_multiplier": null,
+        "agent_setup_timeout_multiplier": null,
+        "environment_build_timeout_multiplier": null,
+        "agent": {
+            "name": "claude-code",
+            "import_path": null,
+            "model_name": "claude-sonnet-5-5",
+            "base_url": null,
+            "model_api_key_name": null,
+            "model_api_format": null,
+            "skip_model_parsing": false,
+            "n_concurrent": null,
+            "concurrency_group": null,
+            "skills": [],
+            "override_timeout_sec": null,
+            "override_setup_timeout_sec": null,
+            "max_timeout_sec": null,
+            "resume_trajectory": false,
+            "load_trajectory": null,
+            "extra_allowed_hosts": [],
+            "kwargs": {},
+            "mcp_servers": []
+        },
+        "user_agent": null,
+        "environment": {
+            "type": "docker",
+            "import_path": null,
+            "force_build": false,
+            "delete": true,
+            "stream": false,
+            "cpu_enforcement_policy": "auto",
+            "memory_enforcement_policy": "auto",
+            "override_cpus": null,
+            "override_memory_mb": null,
+            "override_storage_mb": null,
+            "override_gpus": null,
+            "override_tpu": null,
+            "mounts": null,
+            "extra_docker_compose": [],
+            "kwargs": {},
+            "extra_allowed_hosts": []
+        },
+        "verifier": {
+            "override_timeout_sec": null,
+            "max_timeout_sec": null,
+            "disable": false
+        },
+        "override_error_policy": {},
+        "artifacts": [],
+        "extra_instruction_paths": [],
+        "extra_instructions": [],
+        "job_id": "1e56ab7f-d73b-4e3b-99bd-d7297a14ec59",
+        "source_trial": null
+    },
+    "agent_info": {
+        "name": "claude-code",
+        "version": "2.1.330",
+        "model_info": {
+            "name": "claude-sonnet-5-5",
+            "provider": "anthropic"
+        }
+    },
+    "agent_result": {
+        "n_input_tokens": 85237,
+        "n_cache_tokens": 64047,
+        "n_output_tokens": 2070,
+        "cost_usd": 0.08007669999999999,
+        "model_usage": {
+            "claude-sonnet-5-5": {
+                "n_input_tokens": 85237,
+                "n_cache_tokens": 64047,
+                "n_output_tokens": 2070,
+                "cost_usd": 0.0800767
+            }
+        },
+        "rollout_details": null,
+        "metadata": null
+    },
+    "verifier_result": {
+        "rewards": {
+            "reward": 1.0
+        }
+    },
+    "verifier_environment_mode": "shared",
+    "exception_info": null,
+    "started_at": "2026-11-23T02:44:40.757791Z",
+    "finished_at": "2026-11-23T02:47:50.139657Z",
+    "environment_setup": {
+        "started_at": "2026-11-23T02:44:40.853152Z",
+        "finished_at": "2026-11-23T02:44:42.826749Z"
+    },
+    "agent_setup": {
+        "started_at": "2026-11-23T02:44:42.826883Z",
+        "finished_at": "2026-11-23T02:47:21.778962Z"
+    },
+    "agent_execution": {
+        "started_at": "2026-11-23T02:47:21.779508Z",
+        "finished_at": "2026-11-23T02:47:44.940872Z"
+    },
+    "verifier": {
+        "started_at": "2026-11-23T02:47:45.556734Z",
+        "finished_at": "2026-11-23T02:47:46.116777Z"
+    },
+    "step_results": null,
+    "reward_valid": true
+}

@@ -1,0 +1,124 @@
+{
+    "schema_version": 1,
+    "id": "54a9a969-2b56-443c-9ad0-0b7544f652e2",
+    "task_name": "ikshita-n/goyaml-go-to-zig",
+    "trial_name": "goyaml-go-to-zig__nteybky",
+    "trial_uri": "file:///Users/ikshita/migration-verification-blind-spots/jobs/2026-11-23__13-29-01/goyaml-go-to-zig__nteybky",
+    "task_id": {
+        "path": "samples/goyaml-go-to-zig"
+    },
+    "source": null,
+    "task_checksum": "ca7381da85b9ae82802f8f0d14200f1b3283259635db18e92b5f00a137c5d3e3",
+    "config": {
+        "schema_version": 1,
+        "task": {
+            "path": "samples/goyaml-go-to-zig",
+            "git_url": null,
+            "git_commit_id": null,
+            "name": null,
+            "ref": null,
+            "overwrite": false,
+            "download_dir": null,
+            "source": null
+        },
+        "trial_name": "goyaml-go-to-zig__nteybky",
+        "trials_dir": "jobs/2026-11-23__13-29-01",
+        "install_only": false,
+        "timeout_multiplier": 1.0,
+        "agent_timeout_multiplier": null,
+        "verifier_timeout_multiplier": null,
+        "agent_setup_timeout_multiplier": null,
+        "environment_build_timeout_multiplier": null,
+        "agent": {
+            "name": "nop",
+            "import_path": null,
+            "model_name": null,
+            "base_url": null,
+            "model_api_key_name": null,
+            "model_api_format": null,
+            "skip_model_parsing": false,
+            "n_concurrent": null,
+            "concurrency_group": null,
+            "skills": [],
+            "override_timeout_sec": null,
+            "override_setup_timeout_sec": null,
+            "max_timeout_sec": null,
+            "resume_trajectory": false,
+            "load_trajectory": null,
+            "extra_allowed_hosts": [],
+            "kwargs": {},
+            "mcp_servers": []
+        },
+        "user_agent": null,
+        "environment": {
+            "type": "docker",
+            "import_path": null,
+            "force_build": false,
+            "delete": true,
+            "stream": false,
+            "cpu_enforcement_policy": "auto",
+            "memory_enforcement_policy": "auto",
+            "override_cpus": null,
+            "override_memory_mb": null,
+            "override_storage_mb": null,
+            "override_gpus": null,
+            "override_tpu": null,
+            "mounts": null,
+            "extra_docker_compose": [],
+            "kwargs": {},
+            "extra_allowed_hosts": []
+        },
+        "verifier": {
+            "override_timeout_sec": null,
+            "max_timeout_sec": null,
+            "disable": false
+        },
+        "override_error_policy": {},
+        "artifacts": [],
+        "extra_instruction_paths": [],
+        "extra_instructions": [],
+        "job_id": "5155094f-1752-4228-ae10-f73be5b6b50b",
+        "source_trial": null
+    },
+    "agent_info": {
+        "name": "nop",
+        "version": "1.0.0",
+        "model_info": null
+    },
+    "agent_result": {
+        "n_input_tokens": null,
+        "n_cache_tokens": null,
+        "n_output_tokens": null,
+        "cost_usd": null,
+        "model_usage": null,
+        "rollout_details": null,
+        "metadata": null
+    },
+    "verifier_result": {
+        "rewards": {
+            "reward": 0.0
+        }
+    },
+    "verifier_environment_mode": "separate",
+    "exception_info": null,
+    "started_at": "2026-11-23T07:59:02.388510Z",
+    "finished_at": "2026-11-23T07:59:24.490832Z",
+    "environment_setup": {
+        "started_at": "2026-11-23T07:59:02.484184Z",
+        "finished_at": "2026-11-23T07:59:11.653740Z"
+    },
+    "agent_setup": {
+        "started_at": "2026-11-23T07:59:11.653800Z",
+        "finished_at": "2026-11-23T07:59:11.653847Z"
+    },
+    "agent_execution": {
+        "started_at": "2026-11-23T07:59:11.653918Z",
+        "finished_at": "2026-11-23T07:59:11.657973Z"
+    },
+    "verifier": {
+        "started_at": "2026-11-23T07:59:15.655356Z",
+        "finished_at": "2026-11-23T07:59:24.490803Z"
+    },
+    "step_results": null,
+    "reward_valid": true
+}

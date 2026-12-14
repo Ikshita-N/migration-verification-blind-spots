@@ -1,0 +1,975 @@
+use actix_web::{
+    body::{BoxBody, MessageBody},
+    dev::{ResponseHead, Service, ServiceRequest, ServiceResponse},
+    http::{header, StatusCode},
+    HttpRequest, HttpResponse, ResponseError,
+};
+use futures::prelude::*;
+use std::str::FromStr;
+use thiserror::Error;
+
+use crate::{renderer::render_error, MiniserveConfig};
+
+#[derive(Debug, Error)]
+pub enum StartupError {
+    /// Any kind of IO errors
+    #[error("{0}\ncaused by: {1}")]
+    IoError(String, std::io::Error),
+
+    /// In case miniserve was invoked without an interactive terminal and without an explicit path
+    #[error("Refusing to start as no explicit serve path was set and no interactive terminal was attached
+Please set an explicit serve path like: `miniserve /my/path`")]
+    NoExplicitPathAndNoTerminal,
+
+    /// In case miniserve was invoked with --no-symlinks but the serve path is a symlink
+    #[error("The -P|--no-symlinks option was provided but the serve path '{0}' is a symlink")]
+    NoSymlinksOptionWithSymlinkServePath(String),
+}
+
+#[derive(Debug, Error)]
+pub enum RuntimeError {
+    /// Any kind of IO errors
+    #[error("{0}\ncaused by: {1}")]
+    IoError(String, std::io::Error),
+
+    /// Might occur during file upload, when processing the multipart request fails
+    #[error("Failed to process multipart request\ncaused by: {0}")]
+    MultipartError(String),
+
+    /// Might occur during file upload
+    #[error("File already exists, and the overwrite_files option has not been set")]
+    DuplicateFileError,
+
+    /// Upload not allowed
+    #[error("Upload not allowed to this directory")]
+    UploadForbiddenError,
+
+    /// Any error related to an invalid path (failed to retrieve entry name, unexpected entry type, etc)
+    #[error("Invalid path\ncaused by: {0}")]
+    InvalidPathError(String),
+
+    /// Might occur if the user has insufficient permissions to create an entry in a given directory
+    #[error("Insufficient permissions to create file in {0}")]
+    InsufficientPermissionsError(String),
+
+    /// Any error related to parsing
+    #[error("Failed to parse {0}\ncaused by: {1}")]
+    ParseError(String, String),
+
+    /// Might occur when the creation of an archive fails
+    #[error("An error occurred while creating the {0}\ncaused by: {1}")]
+    ArchiveCreationError(String, Box<RuntimeError>),
+
+    /// More specific archive creation failure reason
+    #[error("{0}")]
+    ArchiveCreationDetailError(String),
+
+    /// Might occur when the HTTP credentials are not correct
+    #[error("Invalid credentials for HTTP authentication")]
+    InvalidHttpCredentials,
+
+    /// Might occur when an HTTP request is invalid
+    #[error("Invalid HTTP request\ncaused by: {0}")]
+    InvalidHttpRequestError(String),
+
+    /// Might occur when trying to access a page that does not exist
+    #[error("Route {0} could not be found")]
+    RouteNotFoundError(String),
+}
+
+impl ResponseError for RuntimeError {
+    fn status_code(&self) -> StatusCode {
+        use RuntimeError as E;
+        use StatusCode as S;
+        match self {
+            E::IoError(_, _) => S::INTERNAL_SERVER_ERROR,
+            E::MultipartError(_) => S::BAD_REQUEST,
+            E::DuplicateFileError => S::CONFLICT,
+            E::UploadForbiddenError => S::FORBIDDEN,
+            E::InvalidPathError(_) => S::BAD_REQUEST,
+            E::InsufficientPermissionsError(_) => S::FORBIDDEN,
+            E::ParseError(_, _) => S::BAD_REQUEST,
+            E::ArchiveCreationError(_, err) => err.status_code(),
+            E::ArchiveCreationDetailError(_) => S::INTERNAL_SERVER_ERROR,
+            E::InvalidHttpCredentials => S::UNAUTHORIZED,
+            E::InvalidHttpRequestError(_) => S::BAD_REQUEST,
+            E::RouteNotFoundError(_) => S::NOT_FOUND,
+        }
+    }
+
+    fn error_response(&self) -> HttpResponse {
+        log_error_chain(self.to_string());
+
+        let mut resp = HttpResponse::build(self.status_code());
+        if let Self::InvalidHttpCredentials = self {
+            resp.append_header((
+                header::WWW_AUTHENTICATE,
+                header::HeaderValue::from_static("Basic realm=\"miniserve\""),
+            ));
+        }
+
+        resp.content_type(mime::TEXT_PLAIN_UTF_8)
+            .body(self.to_string())
+    }
+}
+
+/// Middleware to convert plain-text error responses to user-friendly web pages
+pub fn error_page_middleware<S, B>(
+    req: ServiceRequest,
+    srv: &S,
+) -> impl Future<Output = actix_web::Result<ServiceResponse>> + 'static
+where
+    S: Service<ServiceRequest, Response = ServiceResponse<B>, Error = actix_web::Error>,
+    B: MessageBody + 'static,
+    S::Future: 'static,
+{
+    let fut = srv.call(req);
+
+    async {
+        let res = fut.await?.map_into_boxed_body();
+
+        if (res.status().is_client_error() || res.status().is_server_error())
+            && res
+                .headers()
+                .get(header::CONTENT_TYPE)
+                .map(AsRef::as_ref)
+                .and_then(|s| std::str::from_utf8(s).ok())
+                .and_then(|s| mime::Mime::from_str(s).ok())
+                .as_ref()
+                .map(mime::Mime::essence_str)
+                == Some(mime::TEXT_PLAIN.as_ref())
+        {
+            let req = res.request().clone();
+            Ok(res.map_body(|head, body| map_error_page(&req, head, body)))
+        } else {
+            Ok(res)
+        }
+    }
+}
+
+fn map_error_page(req: &HttpRequest, head: &mut ResponseHead, body: BoxBody) -> BoxBody {
+    let error_msg = match body.try_into_bytes() {
+        Ok(bytes) => bytes,
+        Err(body) => return body,
+    };
+
+    let error_msg = match std::str::from_utf8(&error_msg) {
+        Ok(msg) => msg,
+        _ => return BoxBody::new(error_msg),
+    };
+
+    let conf = req.app_data::<MiniserveConfig>().unwrap();
+    let return_address = req
+        .headers()
+        .get(header::REFERER)
+        .and_then(|h| h.to_str().ok())
+        .unwrap_or("/");
+
+    head.headers.insert(
+        header::CONTENT_TYPE,
+        mime::TEXT_HTML_UTF_8.essence_str().try_into().unwrap(),
+    );
+
+    BoxBody::new(render_error(error_msg, head.status, conf, return_address).into_string())
+}
+
+pub fn log_error_chain(description: String) {
+    for cause in description.lines() {
+        log::error!("{}", cause);
+    }
+}
+use actix_web::{dev::ServiceRequest, HttpMessage};
+use actix_web_httpauth::extractors::basic::BasicAuth;
+use sha2::{Digest, Sha256, Sha512};
+
+use crate::errors::RuntimeError;
+
+#[derive(Clone, Debug)]
+/// HTTP Basic authentication parameters
+pub struct BasicAuthParams {
+    pub username: String,
+    pub password: String,
+}
+
+impl From<BasicAuth> for BasicAuthParams {
+    fn from(auth: BasicAuth) -> Self {
+        Self {
+            username: auth.user_id().to_string(),
+            password: auth.password().unwrap_or_default().to_string(),
+        }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+/// `password` field of `RequiredAuth`
+pub enum RequiredAuthPassword {
+    Plain(String),
+    Sha256(Vec<u8>),
+    Sha512(Vec<u8>),
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+/// Authentication structure to match `BasicAuthParams` against
+pub struct RequiredAuth {
+    pub username: String,
+    pub password: RequiredAuthPassword,
+}
+
+/// Return `true` if `basic_auth` is matches any of `required_auth`
+pub fn match_auth(basic_auth: &BasicAuthParams, required_auth: &[RequiredAuth]) -> bool {
+    required_auth
+        .iter()
+        .any(|RequiredAuth { username, password }| {
+            basic_auth.username == *username && compare_password(&basic_auth.password, password)
+        })
+}
+
+/// Return `true` if `basic_auth_pwd` meets `required_auth_pwd`'s requirement
+pub fn compare_password(basic_auth_pwd: &str, required_auth_pwd: &RequiredAuthPassword) -> bool {
+    match &required_auth_pwd {
+        RequiredAuthPassword::Plain(required_password) => *basic_auth_pwd == *required_password,
+        RequiredAuthPassword::Sha256(password_hash) => {
+            compare_hash::<Sha256>(basic_auth_pwd, password_hash)
+        }
+        RequiredAuthPassword::Sha512(password_hash) => {
+            compare_hash::<Sha512>(basic_auth_pwd, password_hash)
+        }
+    }
+}
+
+/// Return `true` if hashing of `password` by `T` algorithm equals to `hash`
+pub fn compare_hash<T: Digest>(password: &str, hash: &[u8]) -> bool {
+    get_hash::<T>(password) == hash
+}
+
+/// Get hash of a `text`
+pub fn get_hash<T: Digest>(text: &str) -> Vec<u8> {
+    let mut hasher = T::new();
+    hasher.update(text);
+    hasher.finalize().to_vec()
+}
+
+pub struct CurrentUser {
+    pub name: String,
+}
+
+pub async fn handle_auth(
+    req: ServiceRequest,
+    cred: BasicAuth,
+) -> actix_web::Result<ServiceRequest, (actix_web::Error, ServiceRequest)> {
+    let required_auth = &req.app_data::<crate::MiniserveConfig>().unwrap().auth;
+
+    req.extensions_mut().insert(CurrentUser {
+        name: cred.user_id().to_string(),
+    });
+
+    if match_auth(&cred.into(), required_auth) {
+        Ok(req)
+    } else {
+        Err((RuntimeError::InvalidHttpCredentials.into(), req))
+    }
+}
+
+#[rustfmt::skip]
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use rstest::{rstest, fixture};
+    use pretty_assertions::assert_eq;
+
+    /// Return a hashing function corresponds to given name
+    fn get_hash_func(name: &str) -> impl FnOnce(&str) -> Vec<u8> {
+        match name {
+            "sha256" => get_hash::<Sha256>,
+            "sha512" => get_hash::<Sha512>,
+            _ => panic!("Invalid hash method"),
+        }
+    }
+
+    #[rstest(
+        password, hash_method, hash,
+        case("abc", "sha256", "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"),
+        case("abc", "sha512", "ddaf35a193617abacc417349ae20413112e6fa4e89a97ea20a9eeee64b55d39a2192992a274fc1a836ba3c23a3feebbd454d4423643ce80e2a9ac94fa54ca49f"),
+    )]
+    fn test_get_hash(password: &str, hash_method: &str, hash: &str) {
+        let hash_func = get_hash_func(hash_method);
+        let expected = hex::decode(hash).expect("Provided hash is not a valid hex code");
+        let received = hash_func(password);
+        assert_eq!(received, expected);
+    }
+
+    /// Helper function that creates a `RequiredAuth` structure and encrypt `password` if necessary
+    fn create_required_auth(username: &str, password: &str, encrypt: &str) -> RequiredAuth {
+        use RequiredAuthPassword::*;
+
+        let password = match encrypt {
+            "plain" => Plain(password.to_owned()),
+            "sha256" => Sha256(get_hash::<sha2::Sha256>(password)),
+            "sha512" => Sha512(get_hash::<sha2::Sha512>(password)),
+            _ => panic!("Unknown encryption type"),
+        };
+
+        RequiredAuth {
+            username: username.to_owned(),
+            password,
+        }
+    }
+
+    #[rstest(
+        should_pass, param_username, param_password, required_username, required_password, encrypt,
+        case(true, "obi", "hello there", "obi", "hello there", "plain"),
+        case(false, "obi", "hello there", "obi", "hi!", "plain"),
+        case(true, "obi", "hello there", "obi", "hello there", "sha256"),
+        case(false, "obi", "hello there", "obi", "hi!", "sha256"),
+        case(true, "obi", "hello there", "obi", "hello there", "sha512"),
+        case(false, "obi", "hello there", "obi", "hi!", "sha512")
+    )]
+    fn test_single_auth(
+        should_pass: bool,
+        param_username: &str,
+        param_password: &str,
+        required_username: &str,
+        required_password: &str,
+        encrypt: &str,
+    ) {
+        assert_eq!(
+            match_auth(
+                &BasicAuthParams {
+                    username: param_username.to_owned(),
+                    password: param_password.to_owned(),
+                },
+                &[create_required_auth(required_username, required_password, encrypt)],
+            ),
+            should_pass,
+        )
+    }
+
+    /// Helper function that creates a sample of multiple accounts
+    #[fixture]
+    fn account_sample() -> Vec<RequiredAuth> {
+        [
+            ("usr0", "pwd0", "plain"),
+            ("usr1", "pwd1", "plain"),
+            ("usr2", "pwd2", "sha256"),
+            ("usr3", "pwd3", "sha256"),
+            ("usr4", "pwd4", "sha512"),
+            ("usr5", "pwd5", "sha512"),
+        ]
+            .iter()
+            .map(|(username, password, encrypt)| create_required_auth(username, password, encrypt))
+            .collect()
+    }
+
+    #[rstest(
+        username, password,
+        case("usr0", "pwd0"),
+        case("usr1", "pwd1"),
+        case("usr2", "pwd2"),
+        case("usr3", "pwd3"),
+        case("usr4", "pwd4"),
+        case("usr5", "pwd5"),
+    )]
+    fn test_multiple_auth_pass(
+        account_sample: Vec<RequiredAuth>,
+        username: &str,
+        password: &str,
+    ) {
+        assert!(match_auth(
+            &BasicAuthParams {
+                username: username.to_owned(),
+                password: password.to_owned(),
+            },
+            &account_sample,
+        ));
+    }
+
+    #[rstest]
+    fn test_multiple_auth_wrong_username(account_sample: Vec<RequiredAuth>) {
+        assert_eq!(match_auth(
+            &BasicAuthParams {
+                username: "unregistered user".to_owned(),
+                password: "pwd0".to_owned(),
+            },
+            &account_sample,
+        ), false);
+    }
+
+    #[rstest(
+        username, password,
+        case("usr0", "pwd5"),
+        case("usr1", "pwd4"),
+        case("usr2", "pwd3"),
+        case("usr3", "pwd2"),
+        case("usr4", "pwd1"),
+        case("usr5", "pwd0"),
+    )]
+    fn test_multiple_auth_wrong_password(
+        account_sample: Vec<RequiredAuth>,
+        username: &str,
+        password: &str,
+    ) {
+        assert_eq!(match_auth(
+            &BasicAuthParams {
+                username: username.to_owned(),
+                password: password.to_owned(),
+            },
+            &account_sample,
+        ), false);
+    }
+}
+#![allow(clippy::format_push_string)]
+use std::io;
+use std::path::{Component, Path};
+use std::time::SystemTime;
+
+use actix_web::{dev::ServiceResponse, web::Query, HttpMessage, HttpRequest, HttpResponse};
+use bytesize::ByteSize;
+use clap::ValueEnum;
+use comrak::{markdown_to_html, ComrakOptions};
+use percent_encoding::{percent_decode_str, utf8_percent_encode};
+use regex::Regex;
+use serde::Deserialize;
+use strum::{Display, EnumString};
+
+use crate::archive::ArchiveMethod;
+use crate::auth::CurrentUser;
+use crate::errors::{self, RuntimeError};
+use crate::renderer;
+
+use self::percent_encode_sets::PATH_SEGMENT;
+
+/// "percent-encode sets" as defined by WHATWG specs:
+/// https://url.spec.whatwg.org/#percent-encoded-bytes
+mod percent_encode_sets {
+    use percent_encoding::{AsciiSet, CONTROLS};
+    const BASE: &AsciiSet = &CONTROLS.add(b'%');
+    pub const QUERY: &AsciiSet = &BASE.add(b' ').add(b'"').add(b'#').add(b'<').add(b'>');
+    pub const PATH: &AsciiSet = &QUERY.add(b'?').add(b'`').add(b'{').add(b'}');
+    pub const PATH_SEGMENT: &AsciiSet = &PATH.add(b'/').add(b'\\');
+}
+
+/// Query parameters used by listing APIs
+#[derive(Deserialize, Default)]
+pub struct ListingQueryParameters {
+    pub sort: Option<SortingMethod>,
+    pub order: Option<SortingOrder>,
+    pub raw: Option<bool>,
+    pub mkdir_name: Option<String>,
+    download: Option<ArchiveMethod>,
+}
+
+/// Available sorting methods
+#[derive(Deserialize, Default, Clone, EnumString, Display, Copy, ValueEnum)]
+#[serde(rename_all = "snake_case")]
+#[strum(serialize_all = "snake_case")]
+pub enum SortingMethod {
+    #[default]
+    /// Sort by name
+    Name,
+
+    /// Sort by size
+    Size,
+
+    /// Sort by last modification date (natural sort: follows alphanumerical order)
+    Date,
+}
+
+/// Available sorting orders
+#[derive(Deserialize, Default, Clone, EnumString, Display, Copy, ValueEnum)]
+pub enum SortingOrder {
+    /// Ascending order
+    #[serde(alias = "asc")]
+    #[strum(serialize = "asc")]
+    Asc,
+
+    /// Descending order
+    #[default]
+    #[serde(alias = "desc")]
+    #[strum(serialize = "desc")]
+    Desc,
+}
+
+#[derive(PartialEq, Eq)]
+/// Possible entry types
+pub enum EntryType {
+    /// Entry is a directory
+    Directory,
+
+    /// Entry is a file
+    File,
+}
+
+/// Entry
+pub struct Entry {
+    /// Name of the entry
+    pub name: String,
+
+    /// Type of the entry
+    pub entry_type: EntryType,
+
+    /// URL of the entry
+    pub link: String,
+
+    /// Size in byte of the entry. Only available for EntryType::File
+    pub size: Option<bytesize::ByteSize>,
+
+    /// Last modification date
+    pub last_modification_date: Option<SystemTime>,
+
+    /// Path of symlink pointed to
+    pub symlink_info: Option<String>,
+}
+
+impl Entry {
+    fn new(
+        name: String,
+        entry_type: EntryType,
+        link: String,
+        size: Option<bytesize::ByteSize>,
+        last_modification_date: Option<SystemTime>,
+        symlink_info: Option<String>,
+    ) -> Self {
+        Entry {
+            name,
+            entry_type,
+            link,
+            size,
+            last_modification_date,
+            symlink_info,
+        }
+    }
+
+    /// Returns whether the entry is a directory
+    pub fn is_dir(&self) -> bool {
+        self.entry_type == EntryType::Directory
+    }
+
+    /// Returns whether the entry is a file
+    pub fn is_file(&self) -> bool {
+        self.entry_type == EntryType::File
+    }
+}
+
+/// One entry in the path to the listed directory
+pub struct Breadcrumb {
+    /// Name of directory
+    pub name: String,
+
+    /// Link to get to directory, relative to listed directory
+    pub link: String,
+}
+
+impl Breadcrumb {
+    fn new(name: String, link: String) -> Self {
+        Breadcrumb { name, link }
+    }
+}
+
+pub async fn file_handler(req: HttpRequest) -> actix_web::Result<actix_files::NamedFile> {
+    let path = &req.app_data::<crate::MiniserveConfig>().unwrap().path;
+    actix_files::NamedFile::open(path).map_err(Into::into)
+}
+
+/// List a directory and renders a HTML file accordingly
+/// Adapted from https://docs.rs/actix-web/0.7.13/src/actix_web/fs.rs.html#564
+pub fn directory_listing(
+    dir: &actix_files::Directory,
+    req: &HttpRequest,
+) -> io::Result<ServiceResponse> {
+    let extensions = req.extensions();
+    let current_user: Option<&CurrentUser> = extensions.get::<CurrentUser>();
+
+    let conf = req.app_data::<crate::MiniserveConfig>().unwrap();
+    if conf.disable_indexing {
+        return Ok(ServiceResponse::new(
+            req.clone(),
+            HttpResponse::NotFound()
+                .content_type(mime::TEXT_PLAIN_UTF_8)
+                .body("File not found."),
+        ));
+    }
+    let serve_path = req.path();
+
+    let base = Path::new(serve_path);
+    let random_route_abs = format!("/{}", conf.route_prefix);
+    let abs_uri = {
+        let res = http::Uri::builder()
+            .scheme(req.connection_info().scheme())
+            .authority(req.connection_info().host())
+            .path_and_query(req.uri().to_string())
+            .build();
+        match res {
+            Ok(uri) => uri,
+            Err(err) => return Ok(ServiceResponse::from_err(err, req.clone())),
+        }
+    };
+    let is_root = base.parent().is_none() || Path::new(&req.path()) == Path::new(&random_route_abs);
+
+    let encoded_dir = match base.strip_prefix(random_route_abs) {
+        Ok(c_d) => Path::new("/").join(c_d),
+        Err(_) => base.to_path_buf(),
+    }
+    .display()
+    .to_string();
+
+    let breadcrumbs = {
+        let title = conf
+            .title
+            .clone()
+            .unwrap_or_else(|| req.connection_info().host().into());
+
+        let decoded = percent_decode_str(&encoded_dir).decode_utf8_lossy();
+
+        let mut res: Vec<Breadcrumb> = Vec::new();
+        let mut link_accumulator = format!("{}/", &conf.route_prefix);
+        let mut components = Path::new(&*decoded).components().peekable();
+
+        while let Some(c) = components.next() {
+            let name;
+
+            match c {
+                Component::RootDir => {
+                    name = title.clone();
+                }
+                Component::Normal(s) => {
+                    name = s.to_string_lossy().to_string();
+                    link_accumulator
+                        .push_str(&(utf8_percent_encode(&name, PATH_SEGMENT).to_string() + "/"));
+                }
+                _ => name = "".to_string(),
+            };
+
+            res.push(Breadcrumb::new(
+                name,
+                if components.peek().is_some() {
+                    link_accumulator.clone()
+                } else {
+                    ".".to_string()
+                },
+            ));
+        }
+        res
+    };
+
+    let query_params = extract_query_parameters(req);
+    let mut entries: Vec<Entry> = Vec::new();
+    let mut readme: Option<(String, String)> = None;
+    let readme_rx: Regex = Regex::new("^readme([.](md|txt))?$").unwrap();
+
+    for entry in dir.path.read_dir()? {
+        if dir.is_visible(&entry) || conf.show_hidden {
+            let entry = entry?;
+            // show file url as relative to static path
+            let file_name = entry.file_name().to_string_lossy().to_string();
+            let (is_symlink, metadata) = match entry.metadata() {
+                Ok(metadata) if metadata.file_type().is_symlink() => {
+                    // for symlinks, get the metadata of the original file
+                    (true, std::fs::metadata(entry.path()))
+                }
+                res => (false, res),
+            };
+            let symlink_dest = (is_symlink && conf.show_symlink_info)
+                .then(|| entry.path())
+                .and_then(|path| std::fs::read_link(path).ok())
+                .map(|path| path.to_string_lossy().into_owned());
+            let file_url = base
+                .join(utf8_percent_encode(&file_name, PATH_SEGMENT).to_string())
+                .to_string_lossy()
+                .to_string();
+
+            // if file is a directory, add '/' to the end of the name
+            if let Ok(metadata) = metadata {
+                if conf.no_symlinks && is_symlink {
+                    continue;
+                }
+                let last_modification_date = match metadata.modified() {
+                    Ok(date) => Some(date),
+                    Err(_) => None,
+                };
+
+                if metadata.is_dir() {
+                    entries.push(Entry::new(
+                        file_name,
+                        EntryType::Directory,
+                        file_url,
+                        None,
+                        last_modification_date,
+                        symlink_dest,
+                    ));
+                } else if metadata.is_file() {
+                    entries.push(Entry::new(
+                        file_name.clone(),
+                        EntryType::File,
+                        file_url,
+                        Some(ByteSize::b(metadata.len())),
+                        last_modification_date,
+                        symlink_dest,
+                    ));
+                    if conf.readme && readme_rx.is_match(&file_name.to_lowercase()) {
+                        let ext = file_name.split('.').last().unwrap().to_lowercase();
+                        readme = Some((
+                            file_name.to_string(),
+                            if ext == "md" {
+                                markdown_to_html(
+                                    &std::fs::read_to_string(entry.path())?,
+                                    &ComrakOptions::default(),
+                                )
+                            } else {
+                                format!("<pre>{}</pre>", &std::fs::read_to_string(entry.path())?)
+                            },
+                        ));
+                    }
+                }
+            } else {
+                continue;
+            }
+        }
+    }
+
+    match query_params.sort.unwrap_or(conf.default_sorting_method) {
+        SortingMethod::Name => entries.sort_by(|e1, e2| {
+            alphanumeric_sort::compare_str(e1.name.to_lowercase(), e2.name.to_lowercase())
+        }),
+        SortingMethod::Size => entries.sort_by(|e1, e2| {
+            // If we can't get the size of the entry (directory for instance)
+            // let's consider it's 0b
+            e2.size
+                .unwrap_or_else(|| ByteSize::b(0))
+                .cmp(&e1.size.unwrap_or_else(|| ByteSize::b(0)))
+        }),
+        SortingMethod::Date => entries.sort_by(|e1, e2| {
+            // If, for some reason, we can't get the last modification date of an entry
+            // let's consider it was modified on UNIX_EPOCH (01/01/19270 00:00:00)
+            e2.last_modification_date
+                .unwrap_or(SystemTime::UNIX_EPOCH)
+                .cmp(&e1.last_modification_date.unwrap_or(SystemTime::UNIX_EPOCH))
+        }),
+    };
+
+    if let SortingOrder::Asc = query_params.order.unwrap_or(conf.default_sorting_order) {
+        entries.reverse()
+    }
+
+    // List directories first
+    if conf.dirs_first {
+        entries.sort_by_key(|e| !e.is_dir());
+    }
+
+    if let Some(archive_method) = query_params.download {
+        if !archive_method.is_enabled(conf.tar_enabled, conf.tar_gz_enabled, conf.zip_enabled) {
+            return Ok(ServiceResponse::new(
+                req.clone(),
+                HttpResponse::Forbidden()
+                    .content_type(mime::TEXT_PLAIN_UTF_8)
+                    .body("Archive creation is disabled."),
+            ));
+        }
+        log::info!(
+            "Creating an archive ({extension}) of {path}...",
+            extension = archive_method.extension(),
+            path = &dir.path.display().to_string()
+        );
+
+        let file_name = format!(
+            "{}.{}",
+            dir.path.file_name().unwrap().to_str().unwrap(),
+            archive_method.extension()
+        );
+
+        // We will create the archive in a separate thread, and stream the content using a pipe.
+        // The pipe is made of a futures channel, and an adapter to implement the `Write` trait.
+        // Include 10 messages of buffer for erratic connection speeds.
+        let (tx, rx) = futures::channel::mpsc::channel::<io::Result<actix_web::web::Bytes>>(10);
+        let pipe = crate::pipe::Pipe::new(tx);
+
+        // Start the actual archive creation in a separate thread.
+        let dir = dir.path.to_path_buf();
+        let skip_symlinks = conf.no_symlinks;
+        std::thread::spawn(move || {
+            if let Err(err) = archive_method.create_archive(dir, skip_symlinks, pipe) {
+                log::error!("Error during archive creation: {:?}", err);
+            }
+        });
+
+        Ok(ServiceResponse::new(
+            req.clone(),
+            HttpResponse::Ok()
+                .content_type(archive_method.content_type())
+                .append_header(("Content-Transfer-Encoding", "binary"))
+                .append_header((
+                    "Content-Disposition",
+                    format!("attachment; filename={file_name:?}"),
+                ))
+                .body(actix_web::body::BodyStream::new(rx)),
+        ))
+    } else {
+        Ok(ServiceResponse::new(
+            req.clone(),
+            HttpResponse::Ok().content_type(mime::TEXT_HTML_UTF_8).body(
+                renderer::page(
+                    entries,
+                    readme,
+                    &abs_uri,
+                    is_root,
+                    query_params,
+                    &breadcrumbs,
+                    &encoded_dir,
+                    conf,
+                    current_user,
+                )
+                .into_string(),
+            ),
+        ))
+    }
+}
+
+pub fn extract_query_parameters(req: &HttpRequest) -> ListingQueryParameters {
+    match Query::<ListingQueryParameters>::from_query(req.query_string()) {
+        Ok(Query(query_params)) => query_params,
+        Err(e) => {
+            let err = RuntimeError::ParseError("query parameters".to_string(), e.to_string());
+            errors::log_error_chain(err.to_string());
+            ListingQueryParameters::default()
+        }
+    }
+}
+//! Define an adapter to implement `std::io::Write` on `Sender<Bytes>`.
+use std::io::{self, Error, ErrorKind, Write};
+
+use actix_web::web::{Bytes, BytesMut};
+use futures::channel::mpsc::Sender;
+use futures::executor::block_on;
+use futures::sink::SinkExt;
+
+/// Adapter to implement the `std::io::Write` trait on a `Sender<Bytes>` from a futures channel.
+///
+/// It uses an intermediate buffer to transfer packets.
+pub struct Pipe {
+    dest: Sender<io::Result<Bytes>>,
+    bytes: BytesMut,
+}
+
+impl Pipe {
+    /// Wrap the given sender in a `Pipe`.
+    pub fn new(destination: Sender<io::Result<Bytes>>) -> Self {
+        Pipe {
+            dest: destination,
+            bytes: BytesMut::new(),
+        }
+    }
+}
+
+impl Drop for Pipe {
+    fn drop(&mut self) {
+        let _ = block_on(self.dest.close());
+    }
+}
+
+impl Write for Pipe {
+    fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
+        // We are given a slice of bytes we do not own, so we must start by copying it.
+        self.bytes.extend_from_slice(buf);
+
+        // Then, take the buffer and send it in the channel.
+        block_on(self.dest.send(Ok(self.bytes.split().into())))
+            .map_err(|e| Error::new(ErrorKind::UnexpectedEof, e))?;
+
+        // Return how much we sent - all of it.
+        Ok(buf.len())
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        block_on(self.dest.flush()).map_err(|e| Error::new(ErrorKind::UnexpectedEof, e))
+    }
+}
+use std::{
+    io,
+    path::{Component, Path, PathBuf},
+};
+
+/// Guarantee that the path is relative and cannot traverse back to parent directories
+/// and optionally prevent traversing hidden directories.
+///
+/// See the unit tests tests::test_sanitize_path* for examples
+pub fn sanitize_path(path: impl AsRef<Path>, traverse_hidden: bool) -> Option<PathBuf> {
+    let mut buf = PathBuf::new();
+
+    for comp in path.as_ref().components() {
+        match comp {
+            Component::Normal(name) => buf.push(name),
+            Component::ParentDir => {
+                buf.pop();
+            }
+            _ => (),
+        }
+    }
+
+    // Double-check that all components are Normal and check for hidden dirs
+    for comp in buf.components() {
+        match comp {
+            Component::Normal(_) if traverse_hidden => (),
+            Component::Normal(name) if !name.to_str()?.starts_with('.') => (),
+            _ => return None,
+        }
+    }
+
+    Some(buf)
+}
+
+/// Checks if any segment of the path is a symlink.
+///
+/// This function fails if [`std::fs::symlink_metadata`] fails, which usually
+/// means user has no permission to access the path.
+pub fn contains_symlink(path: impl AsRef<Path>) -> io::Result<bool> {
+    let contains_symlink = path
+        .as_ref()
+        .ancestors()
+        // On Windows, `\\?\` won't exist even though it's the root, but there's no need to check it
+        // So we filter it out
+        .filter(|p| p.exists())
+        .map(|p| p.symlink_metadata())
+        .collect::<Result<Vec<_>, _>>()?
+        .into_iter()
+        .any(|p| p.file_type().is_symlink());
+
+    Ok(contains_symlink)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use pretty_assertions::assert_eq;
+    use rstest::rstest;
+
+    #[rstest]
+    #[case("/foo", "foo")]
+    #[case("////foo", "foo")]
+    #[case("C:/foo", if cfg!(windows) { "foo" } else { "C:/foo" })]
+    #[case("../foo", "foo")]
+    #[case("../foo/../bar/abc", "bar/abc")]
+    fn test_sanitize_path(#[case] input: &str, #[case] output: &str) {
+        assert_eq!(
+            sanitize_path(Path::new(input), true).unwrap(),
+            Path::new(output)
+        );
+        assert_eq!(
+            sanitize_path(Path::new(input), false).unwrap(),
+            Path::new(output)
+        );
+    }
+
+    #[rstest]
+    #[case(".foo")]
+    #[case("/.foo")]
+    #[case("foo/.bar/foo")]
+    fn test_sanitize_path_no_hidden_files(#[case] input: &str) {
+        assert_eq!(sanitize_path(Path::new(input), false), None);
+    }
+}
+use fast_qr::ECL;
+
+/// The error correction level to use for all QR code generation.
+pub const QR_EC_LEVEL: ECL = ECL::L;
+
+/// The margin size for the SVG QR code on the webpage.
+pub const SVG_QR_MARGIN: usize = 1;

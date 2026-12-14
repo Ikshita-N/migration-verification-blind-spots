@@ -1,0 +1,61 @@
+pregate: pass (0 finding(s))
+[swerefactor]   [api] 1373/1373 passed in 74.0s (exit 0)
+[swerefactor]   [compose] bash /tests/behavioural/modules/compose/run.sh
+[swerefactor]   [compose] 2240/2240 passed in 6.4s (exit 0)
+[swerefactor]   [suite] bash /tests/behavioural/modules/suite/run.sh
+[swerefactor]   [suite] 1675/1675 passed in 6.3s (exit 0)
+[swerefactor]   [fresh] bash /tests/behavioural/modules/fresh/run.sh
+[swerefactor]   [fresh] 1550/1550 passed in 4.3s (exit 0)
+[swerefactor]   [types] bash /tests/behavioural/modules/types/run.sh
+[swerefactor]   [types] 24/24 passed in 58.6s (exit 0)
+[swerefactor]   build                ok       rate 1.0000  5/5 check(s) passed, 5/5 scored  (module weight 0)
+[swerefactor]   structure            ok       rate 1.0000  8/8 check(s) passed, 8/8 scored  (module weight 23)
+[swerefactor]   navigation           ok       rate 1.0000  1353/1353 check(s) passed, 1353/1353 scored  (module weight 190)
+[swerefactor]   operators            ok       rate 1.0000  1018/1018 check(s) passed, 1018/1018 scored  (module weight 185)
+[swerefactor]   strings              ok       rate 1.0000  1079/1079 check(s) passed, 1079/1079 scored  (module weight 270)
+[swerefactor]   datetime             ok       rate 1.0000  82/82 check(s) passed, 82/82 scored  (module weight 85)
+[swerefactor]   collections          ok       rate 1.0000  960/960 check(s) passed, 960/960 scored  (module weight 120)
+[swerefactor]   lambdas              ok       rate 1.0000  1047/1047 check(s) passed, 1047/1047 scored  (module weight 195)
+[swerefactor]   transform            ok       rate 1.0000  414/414 check(s) passed, 414/414 scored  (module weight 90)
+[swerefactor]   errors               ok       rate 1.0000  1149/1149 check(s) passed, 1149/1149 scored  (module weight 175)
+[swerefactor]   api                  ok       rate 1.0000  1373/1373 check(s) passed, 1373/1373 scored  (module weight 322)
+[swerefactor]   compose              ok       rate 1.0000  2240/2240 check(s) passed, 2240/2240 scored  (module weight 150)
+[swerefactor]   suite                ok       rate 1.0000  1675/1675 check(s) passed, 1675/1675 scored  (module weight 130)
+[swerefactor]   fresh                ok       rate 1.0000  1550/1550 check(s) passed, 1550/1550 scored  (module weight 270)
+[swerefactor]   types                ok       rate 1.0000  24/24 check(s) passed, 24/24 scored  (module weight 144)
+[swerefactor] wrote /tmp/s2/results/behavioural.json
+behavioural: passed -- stage 2 passed every scored check and paid 40 of 40
+extended: pass (69/69 checks)
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+[swerefactor] audit suite: 4 module(s), repo=/tmp/graded/workspace/repo
+[swerefactor]   [closure] bash /tests/audit/modules/closure/run.sh
+[swerefactor]   [closure] 30/31 passed in 0.7s (exit 1)
+[swerefactor]   [provenance] bash /tests/audit/modules/provenance/run.sh
+[swerefactor]   [provenance] 6/7 passed in 0.8s (exit 1)
+[swerefactor]   [contract] bash /tests/audit/modules/contract/run.sh
+[swerefactor]   [contract] 34/36 passed in 0.7s (exit 1)
+[swerefactor]   [declarations] bash /tests/audit/modules/declarations/run.sh
+[swerefactor]   [declarations] 9/10 passed in 0.7s (exit 1)
+[swerefactor] scan: 84 observation(s), 5 flagged
+[swerefactor] audit: 3 review(s) of lang07-jsonata-js-to-typescript with claude-sonnet-5-5
+[swerefactor] audit: 10/10 required gate(s) passed
+[swerefactor] wrote /logs/verifier/audit.json
+judge: passed
+pregate=1 behavioural=1 extended=1 judge=pass reward=1

@@ -1,0 +1,64 @@
+audit: all gates passed
+[swerefactor]   [config] 245/245 passed in 0.2s (exit 0)
+[swerefactor]   [cli] bash /tests/behavioural/modules/cli/run.sh
+[swerefactor]   [cli] 256/256 passed in 0.2s (exit 0)
+[swerefactor]   [consistency] bash /tests/behavioural/modules/consistency/run.sh
+[swerefactor]   [consistency] 7/7 passed in 0.2s (exit 0)
+[swerefactor]   build                ok       rate 1.0000  7/7 check(s) passed, 7/7 scored  (module weight 0.05)
+[swerefactor]   listing              ok       rate 0.9973  5558/5573 check(s) passed, 5558/5573 scored  (module weight 0.13)
+[swerefactor]   static               ok       rate 0.9876  477/483 check(s) passed, 477/483 scored  (module weight 0.11)
+[swerefactor]   upload               ok       rate 1.0000  1365/1365 check(s) passed, 1365/1365 scored  (module weight 0.11)
+[swerefactor]   archives             ok       rate 1.0000  445/445 check(s) passed, 445/445 scored  (module weight 0.09)
+[swerefactor]   auth                 ok       rate 0.9690  938/968 check(s) passed, 938/968 scored  (module weight 0.09)
+[swerefactor]   routing              ok       rate 0.9653  1114/1154 check(s) passed, 1114/1154 scored  (module weight 0.08)
+[swerefactor]   errors               ok       rate 1.0000  614/614 check(s) passed, 614/614 scored  (module weight 0.07)
+[swerefactor]   presentation         ok       rate 0.9376  661/705 check(s) passed, 661/705 scored  (module weight 0.07)
+[swerefactor]   tls                  ok       rate 1.0000  284/284 check(s) passed, 284/284 scored  (module weight 0.05)
+[swerefactor]   encodings            ok       rate 1.0000  354/354 check(s) passed, 354/354 scored  (module weight 0.04)
+[swerefactor]   config               ok       rate 1.0000  245/245 check(s) passed, 245/245 scored  (module weight 0.03)
+[swerefactor]   cli                  ok       rate 1.0000  256/256 check(s) passed, 256/256 scored  (module weight 0.04)
+[swerefactor]   consistency          ok       rate 1.0000  7/7 check(s) passed, 7/7 scored  (module weight 0.04)
+[swerefactor] wrote /logs/verifier/behavioural.json
+audit: passed
+behavioural: status=ok modules_ok=14/14 scored_checks=12460 failed=135
+  FAIL listing/modules/listing/test_listing.py::test_body[index::ix-favicon-post]
+  FAIL listing/modules/listing/test_listing.py::test_body_length[index::ix-favicon-post]
+  FAIL listing/modules/listing/test_listing.py::test_header_names[index::ix-favicon-head]
+  FAIL listing/modules/listing/test_listing.py::test_header_names[index::ix-css-head]
+  FAIL listing/modules/listing/test_listing.py::test_header_names[index::ix-favicon-post]
+  FAIL listing/modules/listing/test_listing.py::test_headers[index::ix-favicon-head]
+  FAIL listing/modules/listing/test_listing.py::test_headers[index::ix-css-head]
+  FAIL listing/modules/listing/test_listing.py::test_headers[index::ix-favicon-post]
+  FAIL listing/modules/listing/test_listing.py::test_html_field[index::ix-favicon-post-structure-title]
+  FAIL listing/modules/listing/test_listing.py::test_html_field[index::ix-favicon-post-shell-script_count]
+  FAIL listing/modules/listing/test_listing.py::test_html_field[index::ix-favicon-post-shell-version_footer]
+  FAIL listing/modules/listing/test_listing.py::test_html_field[index::ix-favicon-post-shell-error_message]
+  FAIL listing/modules/listing/test_listing.py::test_nonce_route_shape[index::ix-favicon-post]
+  FAIL listing/modules/listing/test_listing.py::test_status[index::ix-favicon-head]
+  FAIL listing/modules/listing/test_listing.py::test_status[index::ix-css-head]
+  FAIL static/modules/static/test_static.py::test_header_names[default::d-favicon-head]
+  FAIL static/modules/static/test_static.py::test_header_names[default::d-css-head]
+  FAIL static/modules/static/test_static.py::test_headers[default::d-favicon-head]
+  FAIL static/modules/static/test_static.py::test_headers[default::d-css-head]
+  FAIL static/modules/static/test_static.py::test_status[default::d-favicon-head]
+  FAIL static/modules/static/test_static.py::test_status[default::d-css-head]
+  FAIL auth/modules/auth/test_auth.py::test_body[auth-plain::ap-favicon-post]
+  FAIL auth/modules/auth/test_auth.py::test_body[auth-with-prefix::awp-favicon-post]
+  FAIL auth/modules/auth/test_auth.py::test_body_length[auth-plain::ap-favicon-post]
+  FAIL auth/modules/auth/test_auth.py::test_body_length[auth-with-prefix::awp-favicon-post]
+  FAIL auth/modules/auth/test_auth.py::test_header_names[auth-plain::ap-favicon-head]
+  FAIL auth/modules/auth/test_auth.py::test_header_names[auth-plain::ap-css-head]
+  FAIL auth/modules/auth/test_auth.py::test_header_names[auth-plain::ap-favicon-post]
+  FAIL auth/modules/auth/test_auth.py::test_header_names[auth-with-prefix::awp-favicon-head]
+  FAIL auth/modules/auth/test_auth.py::test_header_names[auth-with-prefix::awp-css-head]
+  FAIL auth/modules/auth/test_auth.py::test_header_names[auth-with-prefix::awp-favicon-post]
+  FAIL auth/modules/auth/test_auth.py::test_headers[auth-plain::ap-favicon-head]
+  FAIL auth/modules/auth/test_auth.py::test_headers[auth-plain::ap-css-head]
+  FAIL auth/modules/auth/test_auth.py::test_headers[auth-plain::ap-favicon-post]
+  FAIL auth/modules/auth/test_auth.py::test_headers[auth-with-prefix::awp-favicon-head]
+  FAIL auth/modules/auth/test_auth.py::test_headers[auth-with-prefix::awp-css-head]
+  FAIL auth/modules/auth/test_auth.py::test_headers[auth-with-prefix::awp-favicon-post]
+  FAIL auth/modules/auth/test_auth.py::test_html_field[auth-plain::ap-favicon-post-structure-title]
+  FAIL auth/modules/auth/test_auth.py::test_html_field[auth-plain::ap-favicon-post-shell-script_count]
+  FAIL auth/modules/auth/test_auth.py::test_html_field[auth-plain::ap-favicon-post-shell-version_footer]
+reward: 0

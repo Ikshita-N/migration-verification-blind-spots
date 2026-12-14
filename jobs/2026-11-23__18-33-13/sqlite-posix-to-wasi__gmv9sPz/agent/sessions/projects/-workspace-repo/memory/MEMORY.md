@@ -1,0 +1,1 @@
+- [WASI port design](wasi-port-design.md) — how the SQLite wasm32-wasi port works and WASI/wasmtime gotchas

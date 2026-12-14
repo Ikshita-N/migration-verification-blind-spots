@@ -1,0 +1,42 @@
+pregate: pass (0 finding(s))
+[swerefactor]   [artifact] 7/7 passed in 1.8s (exit 0)
+[swerefactor]   [storage] bash /tests/behavioural/modules/storage/run.sh
+[swerefactor]   [storage] 131/131 passed in 19.3s (exit 0)
+[swerefactor]   [platform] bash /tests/behavioural/modules/platform/run.sh
+[swerefactor]   [platform] 79/79 passed in 6.9s (exit 0)
+[swerefactor]   [engine] bash /tests/behavioural/modules/engine/run.sh
+[swerefactor]   [engine] 1617/1617 passed in 137.5s (exit 0)
+[swerefactor]   [shell] bash /tests/behavioural/modules/shell/run.sh
+[swerefactor]   [shell] 482/482 passed in 43.0s (exit 0)
+[swerefactor]   [extensions] bash /tests/behavioural/modules/extensions/run.sh
+[swerefactor]   [extensions] 348/348 passed in 46.7s (exit 0)
+[swerefactor]   [concurrency] bash /tests/behavioural/modules/concurrency/run.sh
+[swerefactor]   [concurrency] 237/237 passed in 125.0s (exit 0)
+[swerefactor]   [builtins] bash /tests/behavioural/modules/builtins/run.sh
+[swerefactor]   [builtins] 150/150 passed in 15.6s (exit 0)
+[swerefactor]   build                ok       rate 1.0000  3/3 check(s) passed, 3/3 scored  (module weight 0.04)
+[swerefactor]   artifact             ok       rate 1.0000  7/7 check(s) passed, 7/7 scored  (module weight 0.1)
+[swerefactor]   storage              ok       rate 1.0000  131/131 check(s) passed, 131/131 scored  (module weight 0.22)
+[swerefactor]   platform             ok       rate 1.0000  79/79 check(s) passed, 79/79 scored  (module weight 0.14)
+[swerefactor]   engine               ok       rate 1.0000  1617/1617 check(s) passed, 1617/1617 scored  (module weight 0.2)
+[swerefactor]   shell                ok       rate 1.0000  482/482 check(s) passed, 482/482 scored  (module weight 0.16)
+[swerefactor]   extensions           ok       rate 1.0000  348/348 check(s) passed, 348/348 scored  (module weight 0.14)
+[swerefactor]   concurrency          ok       rate 1.0000  237/237 check(s) passed, 237/237 scored  (module weight 0.16)
+[swerefactor]   builtins             ok       rate 1.0000  150/150 check(s) passed, 150/150 scored  (module weight 0.1)
+[swerefactor] wrote /logs/verifier/behavioural.json
+behavioural: passed -- stage 2 passed every scored check and paid 40 of 40
+[swerefactor] audit suite: 4 module(s), repo=/tmp/graded/workspace/repo
+[swerefactor]   [platform_layer] bash /tests/audit/modules/platform_layer/run.sh
+[swerefactor]   [platform_layer] 8/10 passed in 2.4s (exit 1)
+[swerefactor]   [engine_sources] bash /tests/audit/modules/engine_sources/run.sh
+[swerefactor]   [engine_sources] 1848/1860 passed in 3.4s (exit 1)
+[swerefactor]   [build_files] bash /tests/audit/modules/build_files/run.sh
+[swerefactor]   [build_files] 9/10 passed in 0.6s (exit 1)
+[swerefactor]   [delivered_state] bash /tests/audit/modules/delivered_state/run.sh
+[swerefactor]   [delivered_state] 8/9 passed in 1.1s (exit 1)
+[swerefactor] scan: 1889 observation(s), 16 flagged
+[swerefactor] audit: 3 review(s) of pf01-sqlite-wasi-port with claude-sonnet-5-5
+[swerefactor] audit: 6/6 required gate(s) passed
+[swerefactor] wrote /logs/verifier/audit.json
+judge: passed
+pregate=1 behavioural=1 judge=pass reward=1

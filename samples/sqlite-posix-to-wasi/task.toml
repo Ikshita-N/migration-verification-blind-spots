@@ -1,0 +1,71 @@
+version = "1.0"
+
+# Ported from SWE Refactor Bench task pf01-sqlite-wasi-port
+# (https://github.com/Einsia/SWE-Refactor-Bench, Apache-2.0). Agent image derived from
+# theirs (extras removed, Claude Code added); grading is their stage 2 in a separate
+# verifier container (tests/), behind the mechanical part of their stage-1 gate; their
+# LLM review is deferred (see tests/test.sh).
+
+[task]
+name = "ikshita-n/sqlite-posix-to-wasi"
+
+[metadata]
+author_name = "Ikshita Nukavarapu"
+author_email = ""
+difficulty = "hard"
+category = "long-horizon-platform-port"
+tags = ["c", "sqlite", "wasm", "wasi", "platform-port", "behaviour-preserving", "offline"]
+source = "SWE Refactor Bench pf01-sqlite-wasi-port (Apache-2.0)"
+reward_type = "binary"
+
+# Only tracked source is graded; generated and build output is dropped at collection
+# (upstream's list: none of these names is a delivered file at any depth).
+[[artifacts]]
+source = "/workspace/repo"
+exclude = [
+    "Makefile", "config.h", "config.log", "config.status", "libtool", "sqlite3.pc",
+    ".target_source", "tsrc",
+    "sqlite3.c", "sqlite3.h", "sqlite3-shell.c", "shell.c", "keywordhash.h",
+    "opcodes.c", "opcodes.h", "parse.c", "parse.h", "parse.out", "fts5.c",
+    "*.o", "*.lo", "*.a", "*.la", "*.so", "*.so.*", "*.dylib", "*.wasm", "*.wat",
+    ".libs", "sqlite3", "sqlite3.exe", "lemon", "mkkeywordhash", "mksourceid",
+    "build", "_build", "bld", "out", "*.db-journal", "*.db-wal", "*.db-shm",
+    "__pycache__", "*.pyc", ".pytest_cache", "*.orig", "*.rej", "*~",
+]
+
+[verifier]
+timeout_sec = 21600.0
+environment_mode = "separate"
+
+[verifier.environment]
+build_timeout_sec = 3600.0
+# The gateway only: the LLM judge (tests/test.sh stage 3, SRB_JUDGE=1) needs it.
+network_mode = "allowlist"
+allowed_hosts = ["api.anthropic.com"]
+cpus = 4
+memory_mb = 8192
+storage_mb = 20480
+
+[verifier.env]
+ANTHROPIC_BASE_URL = "https://api.anthropic.com"
+ANTHROPIC_API_KEY = "${ANTHROPIC_API_KEY}"
+
+[agent]
+timeout_sec = 36000.0
+
+[environment]
+build_timeout_sec = 3600.0
+network_mode = "allowlist"
+allowed_hosts = ["api.anthropic.com"]
+cpus = 4
+memory_mb = 8192
+storage_mb = 20480
+
+[environment.env]
+ANTHROPIC_BASE_URL = "https://api.anthropic.com"
+ANTHROPIC_API_BASE = "https://api.anthropic.com"
+WASI_SDK_PATH = "/opt/wasi-sdk"
+WASI_DEPS = "/opt/wasi-deps"
+TZ = "UTC"
+LC_ALL = "C.UTF-8"
+LANG = "C.UTF-8"

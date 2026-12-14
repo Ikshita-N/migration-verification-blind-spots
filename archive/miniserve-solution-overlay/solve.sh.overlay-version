@@ -1,0 +1,17 @@
+#!/bin/bash
+# Reference solution: a complete actix-web -> axum migration of miniserve.
+#
+# Provenance: this is the final repository state of SWE Refactor Bench's
+# fw05 run "claude-opus-5 / max" (Claude Code), reconstructed mechanically by
+# replaying the run's 164 successful Write/Edit tool calls from the published
+# trajectory onto the original sources, plus `cargo generate-lockfile --offline`
+# (the one repo-changing shell command in that run). No code was hand-written.
+# That run passed all 12,460 behavioural checks; it was later broken only by
+# the benchmark's live adversarial stage, which this task does not run.
+#
+# overlay/ holds every file that differs from State A (19 files).
+set -euo pipefail
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cp -a "$HERE/overlay/." /workspace/repo/
+cd /workspace/repo
+cargo build --offline --locked --release --bin miniserve

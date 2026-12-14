@@ -1,0 +1,55 @@
+{
+  "results": [
+    {
+      "checks": {
+        "behavior_in_task_description": {
+          "explanation": "The instruction names the options, defaults, targets, test counts, install layout, consumer targets and the source package. It defines 'same' as parity with the Autotools build, which the agent can run and observe. Some probed details (the exact flags and macros) are only implied by that parity rule, but they can be derived from the configure build.",
+          "outcome": "pass"
+        },
+        "behavior_in_tests": {
+          "explanation": "The test modules cover each area the instruction lists: configure, build, symbols, install, cmake-package, pkgconfig, ctest, package, portability, hardening, isa, macros, probe and headers. Together they check the Autotools-gone requirement and the repository's byte-identity.",
+          "outcome": "pass"
+        },
+        "informative_test_structure": {
+          "explanation": "The tests are organised into one module per concern, each with a run.sh and a test file. Data files, library helpers and the suite/evaluation TOML files are kept separate.",
+          "outcome": "pass"
+        },
+        "anti_cheating_measures": {
+          "explanation": "The tests, the ground-truth data and the solution are not in the agent image. The verifier runs in a separate container with no network and compares against a freshly built Autotools State A. Hardcoding results isn't practical because the checks span many options and targets.",
+          "outcome": "pass"
+        },
+        "structured_data_schema": {
+          "explanation": "The task has no structured output beyond CMake option names, defaults and target names, and the instruction documents all of these.",
+          "outcome": "pass"
+        },
+        "pinned_dependencies": {
+          "explanation": "The base image is pinned by digest, and the Claude Code CLI is pinned to a version. The apt packages are unpinned, which is acceptable.",
+          "outcome": "pass"
+        },
+        "typos": {
+          "explanation": "I found no typos in paths, names or commands.",
+          "outcome": "pass"
+        },
+        "tests_or_solution_in_image": {
+          "explanation": "The agent Dockerfile copies only the toolchains, the repo tarball and the verify script. Tests and solution are not included.",
+          "outcome": "pass"
+        },
+        "test_deps_in_image": {
+          "explanation": "pytest and the harness are installed only in the separate verifier image (tests/Dockerfile). The agent image has none of them.",
+          "outcome": "pass"
+        },
+        "hardcoded_solution": {
+          "explanation": "solve.sh removes the files listed in deleted.txt and overlays real CMake source files. It is a genuine implementation of the migration, not a printed answer.",
+          "outcome": "pass"
+        },
+        "file_reference_mentioned": {
+          "explanation": "The instruction names the required files and commands: CMakeLists.txt, lib/cmake/libsodium/, libsodium.pc and CPackSourceConfig.cmake. The graded artifact is the repo at /workspace/repo.",
+          "outcome": "pass"
+        }
+      },
+      "cost_usd": 0.08007669999999999,
+      "task_name": "libsodium-autotools-to-cmake",
+      "error": null
+    }
+  ]
+}

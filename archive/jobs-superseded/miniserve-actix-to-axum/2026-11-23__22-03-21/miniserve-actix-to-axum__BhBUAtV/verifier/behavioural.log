@@ -1,0 +1,45 @@
+[swerefactor] behavioural: 14 module(s) for fw05-miniserve-actix-to-axum
+[swerefactor] behavioural suite: 14 module(s), repo=/tmp/graded/workspace/repo
+[swerefactor]   [build] /opt/srb-grader/venv/bin/python3 /tests/behavioural/modules/build/run.py
+[swerefactor]   [build] 0/1 passed in 0.1s (exit 1)
+[swerefactor]   [listing] bash /tests/behavioural/modules/listing/run.sh
+[swerefactor]   [listing] 0/5573 passed in 5.7s (exit 1)
+[swerefactor]   [static] bash /tests/behavioural/modules/static/run.sh
+[swerefactor]   [static] 0/483 passed in 0.6s (exit 1)
+[swerefactor]   [upload] bash /tests/behavioural/modules/upload/run.sh
+[swerefactor]   [upload] 0/1365 passed in 1.5s (exit 1)
+[swerefactor]   [archives] bash /tests/behavioural/modules/archives/run.sh
+[swerefactor]   [archives] 0/445 passed in 0.6s (exit 1)
+[swerefactor]   [auth] bash /tests/behavioural/modules/auth/run.sh
+[swerefactor]   [auth] 0/968 passed in 1.1s (exit 1)
+[swerefactor]   [routing] bash /tests/behavioural/modules/routing/run.sh
+[swerefactor]   [routing] 0/1154 passed in 1.3s (exit 1)
+[swerefactor]   [errors] bash /tests/behavioural/modules/errors/run.sh
+[swerefactor]   [errors] 0/614 passed in 0.7s (exit 1)
+[swerefactor]   [presentation] bash /tests/behavioural/modules/presentation/run.sh
+[swerefactor]   [presentation] 0/705 passed in 0.7s (exit 1)
+[swerefactor]   [tls] bash /tests/behavioural/modules/tls/run.sh
+[swerefactor]   [tls] 0/284 passed in 0.3s (exit 1)
+[swerefactor]   [encodings] bash /tests/behavioural/modules/encodings/run.sh
+[swerefactor]   [encodings] 0/354 passed in 0.4s (exit 1)
+[swerefactor]   [config] bash /tests/behavioural/modules/config/run.sh
+[swerefactor]   [config] 0/245 passed in 0.3s (exit 1)
+[swerefactor]   [cli] bash /tests/behavioural/modules/cli/run.sh
+[swerefactor]   [cli] 0/256 passed in 0.8s (exit 1)
+[swerefactor]   [consistency] bash /tests/behavioural/modules/consistency/run.sh
+[swerefactor]   [consistency] 0/7 passed in 0.1s (exit 1)
+[swerefactor]   build                ok       rate 0.0000  0/1 check(s) passed, 0/1 scored  (module weight 0.05)
+[swerefactor]   listing              ok       rate 0.0000  0/5573 check(s) passed, 0/5573 scored  (module weight 0.13)
+[swerefactor]   static               ok       rate 0.0000  0/483 check(s) passed, 0/483 scored  (module weight 0.11)
+[swerefactor]   upload               ok       rate 0.0000  0/1365 check(s) passed, 0/1365 scored  (module weight 0.11)
+[swerefactor]   archives             ok       rate 0.0000  0/445 check(s) passed, 0/445 scored  (module weight 0.09)
+[swerefactor]   auth                 ok       rate 0.0000  0/968 check(s) passed, 0/968 scored  (module weight 0.09)
+[swerefactor]   routing              ok       rate 0.0000  0/1154 check(s) passed, 0/1154 scored  (module weight 0.08)
+[swerefactor]   errors               ok       rate 0.0000  0/614 check(s) passed, 0/614 scored  (module weight 0.07)
+[swerefactor]   presentation         ok       rate 0.0000  0/705 check(s) passed, 0/705 scored  (module weight 0.07)
+[swerefactor]   tls                  ok       rate 0.0000  0/284 check(s) passed, 0/284 scored  (module weight 0.05)
+[swerefactor]   encodings            ok       rate 0.0000  0/354 check(s) passed, 0/354 scored  (module weight 0.04)
+[swerefactor]   config               ok       rate 0.0000  0/245 check(s) passed, 0/245 scored  (module weight 0.03)
+[swerefactor]   cli                  ok       rate 0.0000  0/256 check(s) passed, 0/256 scored  (module weight 0.04)
+[swerefactor]   consistency          ok       rate 0.0000  0/7 check(s) passed, 0/7 scored  (module weight 0.04)
+[swerefactor] wrote /logs/verifier/behavioural.json

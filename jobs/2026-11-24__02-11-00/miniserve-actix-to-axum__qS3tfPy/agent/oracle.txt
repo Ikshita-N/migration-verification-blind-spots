@@ -1,0 +1,79 @@
+   Unpacking http-range v0.1.5 (registry `/opt/srb/registry`)
+   Unpacking mime_guess v2.0.4 (registry `/opt/srb/registry`)
+   Compiling syn v2.0.52
+   Compiling syn v1.0.109
+   Compiling tracing-core v0.1.36
+   Compiling futures-channel v0.3.33
+   Compiling aho-corasick v1.1.2
+   Compiling tracing v0.1.41
+   Compiling mime_guess v2.0.4
+   Compiling regex-automata v0.4.6
+   Compiling darling_core v0.14.4
+   Compiling tokio-macros v2.2.0
+   Compiling futures-macro v0.3.31
+   Compiling phf_macros v0.11.2
+   Compiling tokio v1.36.0
+   Compiling darling_macro v0.14.4
+   Compiling futures-util v0.3.31
+   Compiling darling v0.14.4
+   Compiling clap_derive v4.5.3
+   Compiling http-body-util v0.1.2
+   Compiling derive_builder_core v0.12.0
+   Compiling phf v0.11.2
+   Compiling pin-project-internal v1.1.13
+   Compiling clap v4.5.3
+   Compiling grass_compiler v0.13.2
+   Compiling derive_builder_macro v0.12.0
+   Compiling tokio-util v0.7.13
+   Compiling pin-project v1.1.13
+   Compiling proc-macro-error v1.0.4
+   Compiling h2 v0.4.15
+   Compiling maud_macros v0.25.0
+   Compiling tower v0.4.13
+   Compiling derive_builder v0.12.0
+   Compiling tokio-rustls v0.26.1
+   Compiling async-compression v0.4.18
+   Compiling tower v0.5.2
+   Compiling axum-core v0.4.5
+   Compiling hyper v1.5.2
+   Compiling hyper-util v0.1.10
+   Compiling axum-macros v0.4.2
+   Compiling strum_macros v0.26.2
+   Compiling include_sass v0.13.2
+   Compiling thiserror-impl v1.0.58
+   Compiling regex v1.10.3
+   Compiling strum v0.26.2
+   Compiling comrak v0.21.0
+   Compiling grass v0.13.2
+   Compiling axum v0.7.9
+   Compiling thiserror v1.0.58
+   Compiling axum-server v0.7.1
+   Compiling tower-http v0.6.2
+   Compiling maud v0.25.0
+   Compiling tokio-stream v0.1.17
+   Compiling clap_mangen v0.2.20
+   Compiling clap_complete v4.5.1
+   Compiling multer v3.1.0
+   Compiling http-range v0.1.5
+   Compiling miniserve v0.27.1 (/workspace/repo)
+    Finished release [optimized] target(s) in 39.53s
+miniserve on axum: serves files and listings
+ M CHANGELOG.md
+ M Cargo.lock
+ M Cargo.toml
+ M README.md
+ M src/args.rs
+ M src/auth.rs
+ M src/config.rs
+ M src/errors.rs
+ M src/file_op.rs
+ M src/listing.rs
+ M src/main.rs
+ M src/pipe.rs
+ M src/renderer.rs
+?? src/compress.rs
+?? src/conn.rs
+?? src/dispatch.rs
+?? src/file_response.rs
+?? src/middleware.rs
+?? src/serve_path.rs

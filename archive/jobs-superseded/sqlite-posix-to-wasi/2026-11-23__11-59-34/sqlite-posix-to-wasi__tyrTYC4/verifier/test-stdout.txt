@@ -1,0 +1,28 @@
+pregate: pass (0 finding(s))
+[swerefactor]   [artifact] 7/7 passed in 0.9s (exit 0)
+[swerefactor]   [storage] bash /tests/behavioural/modules/storage/run.sh
+[swerefactor]   [storage] 131/131 passed in 11.3s (exit 0)
+[swerefactor]   [platform] bash /tests/behavioural/modules/platform/run.sh
+[swerefactor]   [platform] 78/79 passed in 4.2s (exit 1)
+[swerefactor]   [engine] bash /tests/behavioural/modules/engine/run.sh
+[swerefactor]   [engine] 1616/1617 passed in 97.8s (exit 1)
+[swerefactor]   [shell] bash /tests/behavioural/modules/shell/run.sh
+[swerefactor]   [shell] 482/482 passed in 31.1s (exit 0)
+[swerefactor]   [extensions] bash /tests/behavioural/modules/extensions/run.sh
+[swerefactor]   [extensions] 346/348 passed in 26.5s (exit 1)
+[swerefactor]   [concurrency] bash /tests/behavioural/modules/concurrency/run.sh
+[swerefactor]   [concurrency] 237/237 passed in 96.6s (exit 0)
+[swerefactor]   [builtins] bash /tests/behavioural/modules/builtins/run.sh
+[swerefactor]   [builtins] 150/150 passed in 9.7s (exit 0)
+[swerefactor]   build                ok       rate 1.0000  3/3 check(s) passed, 3/3 scored  (module weight 0.04)
+[swerefactor]   artifact             ok       rate 1.0000  7/7 check(s) passed, 7/7 scored  (module weight 0.1)
+[swerefactor]   storage              ok       rate 1.0000  131/131 check(s) passed, 131/131 scored  (module weight 0.22)
+[swerefactor]   platform             ok       rate 0.9873  78/79 check(s) passed, 78/79 scored  (module weight 0.14)
+[swerefactor]   engine               ok       rate 0.9994  1616/1617 check(s) passed, 1616/1617 scored  (module weight 0.2)
+[swerefactor]   shell                ok       rate 1.0000  482/482 check(s) passed, 482/482 scored  (module weight 0.16)
+[swerefactor]   extensions           ok       rate 0.9943  346/348 check(s) passed, 346/348 scored  (module weight 0.14)
+[swerefactor]   concurrency          ok       rate 1.0000  237/237 check(s) passed, 237/237 scored  (module weight 0.16)
+[swerefactor]   builtins             ok       rate 1.0000  150/150 check(s) passed, 150/150 scored  (module weight 0.1)
+[swerefactor] wrote /logs/verifier/behavioural.json
+behavioural: FAILED -- stage 2 did not pass every scored check, so none of its 40 points are paid; the modules passed 0.9979 of their weighted checks [behavioural-incomplete]
+pregate=1 behavioural=0 judge=skipped reward=0

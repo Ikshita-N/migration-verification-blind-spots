@@ -1,0 +1,1 @@
+- [httpbin-original cwd pitfall](httpbin-original-cwd-pitfall.md) — start the reference server from /tmp, not the repo

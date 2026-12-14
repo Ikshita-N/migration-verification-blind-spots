@@ -1,0 +1,16 @@
+pregate: fail (13 finding(s))
+  section 1.1: no top-level CMakeLists.txt
+  section 2: autogen.sh must be deleted
+  section 2: configure.ac must be deleted
+  section 2: libsodium.pc.in must be deleted
+  section 2: libsodium-uninstalled.pc.in must be deleted
+  section 2: m4/ must be deleted
+  section 2: build-aux/ must be deleted
+  section 2: Makefile.am must be deleted
+  section 2: test/Makefile.am must be deleted
+  section 2: test/default/Makefile.am must be deleted
+  section 2: src/Makefile.am must be deleted
+  section 2: src/libsodium/Makefile.am must be deleted
+  section 2: src/libsodium/include/Makefile.am must be deleted
+behavioural: skipped (pregate failed)
+pregate=0 behavioural=0 judge=skipped reward=0

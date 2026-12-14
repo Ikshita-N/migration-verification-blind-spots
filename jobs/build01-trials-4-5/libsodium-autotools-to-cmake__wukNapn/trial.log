@@ -1,0 +1,11 @@
+Skipping image OS validation for hb__d910b51f66f5cc75c617586969959cd6: docker inspect returned 1
+Claude Code is already available at the requested version
+Agent 'claude-code': automatically applied disable_web_search=True because the rollout network policy is restricted.
+Running command: mkdir -p $CLAUDE_CONFIG_DIR/debug $CLAUDE_CONFIG_DIR/projects/-app $CLAUDE_CONFIG_DIR/shell-snapshots $CLAUDE_CONFIG_DIR/statsig $CLAUDE_CONFIG_DIR/todos $CLAUDE_CONFIG_DIR/skills && if [ -d ~/.claude/skills ]; then cp -r ~/.claude/skills/. $CLAUDE_CONFIG_DIR/skills/ 2>/dev/null || true; fi
+Command outputs captured
+Running command: export PATH="$HOME/.local/bin:$PATH"; claude_code_instruction_2a22a3aa75d0412d9090a7ae72217413="$CLAUDE_CODE_INSTRUCTION_2A22A3AA75D0412D9090A7AE72217413"; unset CLAUDE_CODE_INSTRUCTION_2A22A3AA75D0412D9090A7AE72217413; printf "%s" "$claude_code_instruction_2a22a3aa75d0412d9090a7ae72217413" | claude --verbose --output-format=stream-json --disallowedTools WebSearch,WebFetch --permission-mode=bypassPermissions --print 2>&1 | tee /logs/agent/claude-code.txt
+Command outputs captured
+Wrote Claude Code trajectory to jobs/build01-trials-4-5/libsodium-autotools-to-cmake__wukNapn/agent/trajectory.json
+Collecting main service artifacts
+Skipping image OS validation for hb__dea291da1aa85696e4d21b35b55daf73: docker inspect returned 1
+The verifier.env contains an API key (often the case for LLM-based verifiers). You will incur costs associated with the API calls.

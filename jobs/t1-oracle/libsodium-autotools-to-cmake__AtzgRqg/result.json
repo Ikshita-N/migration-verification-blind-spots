@@ -1,0 +1,127 @@
+{
+    "schema_version": 1,
+    "id": "c9a6ea7c-80c7-4868-b2a0-40e93f552e48",
+    "task_name": "ikshita-n/libsodium-autotools-to-cmake",
+    "trial_name": "libsodium-autotools-to-cmake__AtzgRqg",
+    "trial_uri": "file:///Users/ikshita/migration-verification-blind-spots/jobs/t1-oracle/libsodium-autotools-to-cmake__AtzgRqg",
+    "task_id": {
+        "path": "samples/libsodium-autotools-to-cmake"
+    },
+    "source": null,
+    "task_checksum": "9b4ccb146f797b44cc5e7b0dee3f514ff5dec2fc3d9a78d166d11ca966f3cc0f",
+    "config": {
+        "schema_version": 1,
+        "task": {
+            "path": "samples/libsodium-autotools-to-cmake",
+            "git_url": null,
+            "git_commit_id": null,
+            "name": null,
+            "ref": null,
+            "overwrite": false,
+            "download_dir": null,
+            "source": null
+        },
+        "trial_name": "libsodium-autotools-to-cmake__AtzgRqg",
+        "trials_dir": "jobs/t1-oracle",
+        "install_only": false,
+        "timeout_multiplier": 1.0,
+        "agent_timeout_multiplier": null,
+        "verifier_timeout_multiplier": null,
+        "agent_setup_timeout_multiplier": null,
+        "environment_build_timeout_multiplier": null,
+        "agent": {
+            "name": "oracle",
+            "import_path": null,
+            "model_name": null,
+            "base_url": null,
+            "model_api_key_name": null,
+            "model_api_format": null,
+            "skip_model_parsing": false,
+            "n_concurrent": null,
+            "concurrency_group": null,
+            "skills": [],
+            "override_timeout_sec": null,
+            "override_setup_timeout_sec": null,
+            "max_timeout_sec": null,
+            "resume_trajectory": false,
+            "load_trajectory": null,
+            "extra_allowed_hosts": [],
+            "kwargs": {},
+            "mcp_servers": []
+        },
+        "user_agent": null,
+        "environment": {
+            "type": "docker",
+            "import_path": null,
+            "force_build": false,
+            "delete": true,
+            "stream": false,
+            "cpu_enforcement_policy": "auto",
+            "memory_enforcement_policy": "auto",
+            "override_cpus": null,
+            "override_memory_mb": null,
+            "override_storage_mb": null,
+            "override_gpus": null,
+            "override_tpu": null,
+            "mounts": null,
+            "extra_docker_compose": [],
+            "kwargs": {},
+            "extra_allowed_hosts": []
+        },
+        "verifier": {
+            "override_timeout_sec": null,
+            "max_timeout_sec": null,
+            "env": {
+                "SRB_JUDGE": "0"
+            },
+            "disable": false
+        },
+        "override_error_policy": {},
+        "artifacts": [],
+        "extra_instruction_paths": [],
+        "extra_instructions": [],
+        "job_id": "c47460d6-1dee-4710-bff5-8023ae4f2c88",
+        "source_trial": null
+    },
+    "agent_info": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model_info": null
+    },
+    "agent_result": {
+        "n_input_tokens": null,
+        "n_cache_tokens": null,
+        "n_output_tokens": null,
+        "cost_usd": null,
+        "model_usage": null,
+        "rollout_details": null,
+        "metadata": null
+    },
+    "verifier_result": {
+        "rewards": {
+            "reward": 1.0
+        }
+    },
+    "verifier_environment_mode": "separate",
+    "exception_info": null,
+    "started_at": "2026-12-10T06:56:37.726814Z",
+    "finished_at": "2026-12-10T07:45:24.190715Z",
+    "environment_setup": {
+        "started_at": "2026-12-10T06:56:37.835111Z",
+        "finished_at": "2026-12-10T06:56:43.793778Z"
+    },
+    "agent_setup": {
+        "started_at": "2026-12-10T06:56:43.793840Z",
+        "finished_at": "2026-12-10T06:56:43.793878Z"
+    },
+    "agent_execution": {
+        "started_at": "2026-12-10T06:56:43.793963Z",
+        "finished_at": "2026-12-10T06:56:44.255913Z"
+    },
+    "verifier": {
+        "started_at": "2026-12-10T06:56:48.628274Z",
+        "finished_at": "2026-12-10T07:45:24.190615Z"
+    },
+    "step_results": null,
+    "reward_valid": true
+}

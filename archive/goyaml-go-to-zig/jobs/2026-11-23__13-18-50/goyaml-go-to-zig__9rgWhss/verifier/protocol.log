@@ -1,0 +1,8 @@
+[07:50:02] ==== protocol: 13 protocol cases, 5 process cases ====
+[07:50:02] ==== process behaviour ====
+[07:50:02]   PASS probe/handshake: `hello` reports {'protocol': 1, 'library': 'gopkg.in/yaml.v3', 'upstream': 'v3.0.1'}
+[07:50:02]   PASS probe/flushes: answered one request without waiting for more input
+[07:50:02]   PASS probe/drains-stdin: exits 0 at end of stdin
+[07:50:02]   PASS probe/skips-blank-lines: blank lines produce no response
+[07:50:02]   PASS probe/standalone: answered 9 requests identically with the repository renamed away
+[07:50:02] 5/5 cases, 17.0/17.0 points

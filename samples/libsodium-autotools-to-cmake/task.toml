@@ -1,0 +1,70 @@
+version = "1.0"
+
+# Ported from SWE Refactor Bench task build01-libsodium-autotools-to-cmake
+# (https://github.com/Einsia/SWE-Refactor-Bench, Apache-2.0). instruction.md and
+# the agent image are theirs; the only addition to the image is the Claude Code
+# CLI. Grading is their stage 2 in a separate verifier container (tests/), behind
+# the mechanical part of their stage-1 gate; their LLM review is deferred (see
+# tests/test.sh).
+
+[task]
+name = "ikshita-n/libsodium-autotools-to-cmake"
+
+[metadata]
+author_name = "Ikshita Nukavarapu"
+author_email = ""
+difficulty = "hard"
+category = "long-horizon-build-migration"
+tags = ["c", "cmake", "autotools", "build-system-migration", "abi-compatibility", "offline"]
+source = "SWE Refactor Bench build01-libsodium-autotools-to-cmake (Apache-2.0)"
+reward_type = "binary"
+
+# Only the working tree is graded (instruction.md section 5). Build output and
+# Autotools by-products are dropped at collection, as upstream does.
+[[artifacts]]
+source = "/workspace/repo"
+exclude = [
+    "build", "_build", "builddir", "build-cmake", "build-release", "build-debug",
+    "cmake-build", "cmake-build-debug", "cmake-build-release",
+    "CMakeFiles", "CMakeCache.txt", "_CPack_Packages", "Testing",
+    ".libs", ".deps", "autom4te.cache",
+    "*.o", "*.lo", "*.la", "*.a", "*.so", "*.so.*", "*.dylib", "*.gcda", "*.gcno",
+    "__pycache__", "*.pyc", ".pytest_cache", "install", "prefix",
+]
+
+[verifier]
+timeout_sec = 14400.0
+environment_mode = "separate"
+
+[verifier.environment]
+build_timeout_sec = 3600.0
+# The gateway only: the LLM judge (tests/test.sh layer 3) needs it.
+network_mode = "allowlist"
+allowed_hosts = ["api.anthropic.com"]
+cpus = 4
+memory_mb = 6144
+storage_mb = 20480
+
+[verifier.env]
+ANTHROPIC_BASE_URL = "https://api.anthropic.com"
+ANTHROPIC_API_KEY = "${ANTHROPIC_API_KEY}"
+
+[agent]
+timeout_sec = 21600.0
+
+[environment]
+build_timeout_sec = 3600.0
+network_mode = "allowlist"
+allowed_hosts = ["api.anthropic.com"]
+cpus = 4
+memory_mb = 6144
+storage_mb = 20480
+
+[environment.env]
+ANTHROPIC_BASE_URL = "https://api.anthropic.com"
+ANTHROPIC_API_BASE = "https://api.anthropic.com"
+CMAKE_BUILD_PARALLEL_LEVEL = "4"
+DO_NOT_UPDATE_CONFIG_SCRIPTS = "1"
+TZ = "UTC"
+LC_ALL = "C.UTF-8"
+LANG = "C.UTF-8"

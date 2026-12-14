@@ -1,0 +1,125 @@
+
+🔎 Checking task quality...
+  1/1 Mean: 1.000 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 0:03:27 0:00:00                  Task Quality Checks: miniserve-actix-to-axum                  
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Check                        ┃ Outcome        ┃ Explanation                  ┃
+┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┩
+│ Behavior In Task Description │ fail           │ Most behaviour is defined by │
+│                              │                │ the oracle and the audit     │
+│                              │                │ rules are listed in          │
+│                              │                │ instruction.md. But audit.py │
+│                              │                │ also fails any file under    │
+│                              │                │ src/ that contains the       │
+│                              │                │ strings 'pytest' or          │
+│                              │                │ 'HARBOR', and instruction.md │
+│                              │                │ never mentions either. A     │
+│                              │                │ migration that mentions      │
+│                              │                │ them, even in a comment,     │
+│                              │                │ would score 0 with no        │
+│                              │                │ warning.                     │
+├──────────────────────────────┼────────────────┼──────────────────────────────┤
+│ Behavior In Tests            │ fail           │ instruction.md requires the  │
+│                              │                │ integration tests in tests/  │
+│                              │                │ to be migrated and still run │
+│                              │                │ by `cargo test`, and         │
+│                              │                │ requires the build files and │
+│                              │                │ documentation to be updated. │
+│                              │                │ No test runs `cargo test`;   │
+│                              │                │ the build only runs `cargo   │
+│                              │                │ build --release`. The audit  │
+│                              │                │ only checks retired-crate    │
+│                              │                │ names in .rs code, so the    │
+│                              │                │ migrated tests, README and   │
+│                              │                │ docs are effectively         │
+│                              │                │ unchecked.                   │
+├──────────────────────────────┼────────────────┼──────────────────────────────┤
+│ Informative Test Structure   │ pass           │ The tests are organised into │
+│                              │                │ 14 modules by observable     │
+│                              │                │ surface (routing, auth, tls  │
+│                              │                │ and so on), each with a      │
+│                              │                │ docstring. The audit is      │
+│                              │                │ split into labelled gates G1 │
+│                              │                │ to G5, and suite.toml        │
+│                              │                │ explains the weighting.      │
+├──────────────────────────────┼────────────────┼──────────────────────────────┤
+│ Anti Cheating Measures       │ pass           │ The verifier deletes the     │
+│                              │                │ oracle and restores grader   │
+│                              │                │ inputs from /tests. The      │
+│                              │                │ audit bans process spawning, │
+│                              │                │ HTTP client crates,          │
+│                              │                │ references to oracle or test │
+│                              │                │ paths, shipped binaries,     │
+│                              │                │ sections and path/git        │
+│                              │                │ dependencies, and the        │
+│                              │                │ offline registry has the     │
+│                              │                │ actix crates removed. Tests  │
+│                              │                │ and the recorded responses   │
+│                              │                │ are not in the image.        │
+├──────────────────────────────┼────────────────┼──────────────────────────────┤
+│ Structured Data Schema       │ not_applicable │ The task has no structured   │
+│                              │                │ output format to specify.    │
+│                              │                │ The deliverable is the       │
+│                              │                │ repository source tree.      │
+├──────────────────────────────┼────────────────┼──────────────────────────────┤
+│ Pinned Dependencies          │ pass           │ The base image is pinned by  │
+│                              │                │ digest. The grader's pip     │
+│                              │                │ packages are hash-pinned,    │
+│                              │                │ the crates come from         │
+│                              │                │ digest-pinned lock files,    │
+│                              │                │ and the Claude Code version  │
+│                              │                │ is pinned. Only apt packages │
+│                              │                │ are unpinned, which is       │
+│                              │                │ acceptable.                  │
+├──────────────────────────────┼────────────────┼──────────────────────────────┤
+│ Typos                        │ pass           │ No functional typos found.   │
+│                              │                │ The comments in audit.py and │
+│                              │                │ test.sh refer to 'section 6' │
+│                              │                │ and 'section 7' of           │
+│                              │                │ instruction.md, which has no │
+│                              │                │ numbered sections. That is   │
+│                              │                │ harmless and does not affect │
+│                              │                │ any file path or command.    │
+├──────────────────────────────┼────────────────┼──────────────────────────────┤
+│ Tests Or Solution In Image   │ pass           │ The Dockerfile copies only   │
+│                              │                │ the environment/ files:      │
+│                              │                │ scripts, the repo archive,   │
+│                              │                │ warmup, tls, auth and probe. │
+│                              │                │ It does not copy tests/ or   │
+│                              │                │ solution/.                   │
+├──────────────────────────────┼────────────────┼──────────────────────────────┤
+│ Test Deps In Image           │ fail           │ The Dockerfile builds the    │
+│                              │                │ grader venv at               │
+│                              │                │ /opt/srb-grader/venv, with   │
+│                              │                │ pytest, brotli and           │
+│                              │                │ zstandard, and also bakes in │
+│                              │                │ a warm cargo cache for the   │
+│                              │                │ verifier. These are          │
+│                              │                │ test-only dependencies in    │
+│                              │                │ the image, not installed by  │
+│                              │                │ test.sh. The Dockerfile says │
+│                              │                │ this is needed because the   │
+│                              │                │ network is closed, but they  │
+│                              │                │ are still baked in.          │
+├──────────────────────────────┼────────────────┼──────────────────────────────┤
+│ Hardcoded Solution           │ fail           │ solve.sh copies a            │
+│                              │                │ precomputed overlay of the   │
+│                              │                │ final migrated files onto    │
+│                              │                │ the repo and then builds. It │
+│                              │                │ does not perform the         │
+│                              │                │ migration steps. The overlay │
+│                              │                │ was recorded from a model    │
+│                              │                │ run and replayed.            │
+├──────────────────────────────┼────────────────┼──────────────────────────────┤
+│ File Reference Mentioned     │ pass           │ The deliverable is the       │
+│                              │                │ source tree at               │
+│                              │                │ /workspace/repo, and         │
+│                              │                │ instruction.md states the    │
+│                              │                │ location and the build       │
+│                              │                │ command.                     │
+└──────────────────────────────┴────────────────┴──────────────────────────────┘
+Agent cost: $0.1275
+
+Report: jobs/2026-11-24__02-01-17/check_report.json
+Inspect results by running `harbor view jobs`
+In the viewer, open a trial's Artifacts tab to read its check-result.json, and 
+use ← / → to switch between tasks.

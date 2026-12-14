@@ -1,0 +1,14 @@
+{
+  "stage": "pregate",
+  "status": "fail",
+  "findings": [
+    "no ./build-wasi.sh",
+    "src/os_unix.c still exists",
+    "src/os_win.c still exists",
+    "Makefile.in:186 still names the removed layer: notify.lo opcodes.lo os.lo os_unix.lo os_win.lo \\",
+    "main.mk:70 still names the removed layer: notify.o opcodes.o os.o os_unix.o os_win.o \\",
+    "Makefile.msc:1242 still names the removed layer: notify.lo opcodes.lo os.lo os_unix.lo os_win.lo \\",
+    "tool/mksqlite3c.tcl:322 still names the removed layer: os_unix.c",
+    "tool/mksqlite3c-noext.tcl:305 still names the removed layer: os_unix.c"
+  ]
+}
